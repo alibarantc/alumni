@@ -1,3 +1,5 @@
+using Konekto.Business.Services;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -18,15 +20,19 @@ public class AccountController : Controller
     private readonly IUserRepository _userRepository;
     private readonly KonektoDbContext _db;
     private readonly JwtTokenService _jwtTokenService;
+    private readonly EmailService _email;
+    private readonly PasswordResetService _passwordReset;
 
     public AccountController(
         IUserRepository userRepository,
         KonektoDbContext db,
-        JwtTokenService jwtTokenService)
+        JwtTokenService jwtTokenService, EmailService email, PasswordResetService passwordReset)
     {
         _userRepository = userRepository;
         _db = db;
         _jwtTokenService = jwtTokenService;
+        _email = email;
+        _passwordReset = passwordReset;
     }
 
     // GET: /Account/Login
@@ -184,8 +190,45 @@ public class AccountController : Controller
             // Fail gracefully if alumni table isn't accessible
         }
 
-        TempData["Success"] = "Kayıt işleminiz başarıyla tamamlandı! Lütfen e-posta adresiniz ve şifrenizle giriş yapınız.";
+        var mailSent = await _email.SendWelcomeAsync(newUser.Email, newUser.FirstName);
+        TempData["Success"] = mailSent ? "Kayıt başarılı! Hoş geldiniz e-postası gönderildi." : "Kayıt başarılı. Hoş geldiniz e-postası şu anda gönderilemedi." ;
         return RedirectToAction("Login");
+    }
+
+    [AllowAnonymous, HttpGet]
+    public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
+
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("password-reset")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return View(model);
+        await _passwordReset.RequestAsync(model.Email, ct);
+        TempData["ResetNotice"] = "Bu adrese ait aktif bir hesap varsa şifre sıfırlama bağlantısı gönderilecektir.";
+        return RedirectToAction(nameof(ForgotPassword));
+    }
+
+    [AllowAnonymous, HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult ResetPassword(string? token)
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        return View(new ResetPasswordViewModel { Token = token ?? string.Empty });
+    }
+
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("password-reset")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model, CancellationToken ct)
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        if (!ModelState.IsValid) return View(model);
+        if (!await _passwordReset.ResetAsync(model.Token, model.Password, ct))
+        {
+            ModelState.AddModelError(string.Empty, "Bağlantı geçersiz, süresi dolmuş veya daha önce kullanılmış.");
+            return View(model);
+        }
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        Response.Cookies.Delete("konekto_token");
+        TempData["Success"] = "Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz.";
+        return RedirectToAction(nameof(Login));
     }
 
     // GET / POST: /Account/Logout

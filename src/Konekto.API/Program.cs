@@ -1,3 +1,9 @@
+using Konekto.Business.Interfaces;
+using Konekto.Business.Services;
+using Konekto.API.Providers;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -32,6 +38,30 @@ builder.Services.AddDbContext<KonektoDbContext>(options =>
 builder.Services.AddScoped<IAlumniRepository, AlumniRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
+
+// External service providers and business services.
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Konekto");
+var keysPath = builder.Configuration["App:DataProtectionKeysPath"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+builder.Services.AddScoped<IEmailProvider, MailtrapProvider>();
+builder.Services.AddScoped<EmailService>();
+builder.Services.AddScoped<IPasswordResetTokenProvider, PasswordResetTokenProvider>();
+builder.Services.AddSingleton(new PasswordResetOptions(builder.Configuration["App:PublicBaseUrl"] ?? "http://localhost:5100"));
+builder.Services.AddScoped<PasswordResetService>();
+builder.Services.AddHttpClient<IHolidayProvider, NagerDateProvider>(client =>
+{
+    client.BaseAddress = new Uri("https://date.nager.at/");
+    client.Timeout = TimeSpan.FromSeconds(8);
+});
+builder.Services.AddScoped<HolidayService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("password-reset", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+});
 
 // Register JWT Token Service
 builder.Services.AddSingleton<JwtTokenService>();
@@ -119,6 +149,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors("AllowAll");
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 
 // Authentication, Authorization & Custom Auth Middleware
 app.UseAuthentication();
