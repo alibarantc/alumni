@@ -110,3 +110,19 @@ public class ChangeUserRoleRequest
     [Required]
     public string NewRole { get; set; } = "Alumni"; // "Admin", "Alumni", "Student"
 }
+
+public sealed class ForgotPasswordViewModel
+{
+    [Required, EmailAddress, StringLength(254)]
+    public string Email { get; set; } = string.Empty;
+}
+
+public sealed class ResetPasswordViewModel
+{
+    [Required, StringLength(4096)]
+    public string Token { get; set; } = string.Empty;
+    [Required, StringLength(128, MinimumLength = 8), DataType(DataType.Password)]
+    public string Password { get; set; } = string.Empty;
+    [Required, Compare(nameof(Password)), DataType(DataType.Password)]
+    public string ConfirmPassword { get; set; } = string.Empty;
+}

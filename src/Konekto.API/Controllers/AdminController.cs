@@ -1,3 +1,6 @@
+using Konekto.Business.Services;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,11 +15,13 @@ public class AdminController : Controller
 {
     private readonly KonektoDbContext _db;
     private readonly IUserRepository _userRepository;
+    private readonly EmailService _email;
 
-    public AdminController(KonektoDbContext db, IUserRepository userRepository)
+    public AdminController(KonektoDbContext db, IUserRepository userRepository, EmailService email)
     {
         _db = db;
         _userRepository = userRepository;
+        _email = email;
     }
 
     // GET: /Admin
@@ -37,6 +42,26 @@ public class AdminController : Controller
         ViewBag.Jobs = allJobs;
 
         return View(allUsers);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("password-reset")]
+    public async Task<IActionResult> TestEmail(string? email, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 254 || !new EmailAddressAttribute().IsValid(email))
+        {
+            TempData["Error"] = "Geçerli bir e-posta adresi girin.";
+            return RedirectToAction(nameof(Index));
+        }
+        try
+        {
+            await _email.SendTestAsync(email, ct);
+            TempData["Success"] = "Test e-postası SMTP sunucusuna iletildi. Mailtrap Sandbox gelen kutusunu kontrol edin.";
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            TempData["Error"] = "Test e-postası gönderilemedi. Mailtrap ayarlarını ve sunucu loglarını kontrol edin.";
+        }
+        return RedirectToAction(nameof(Index));
     }
 
     // POST: /Admin/ChangeRole -> Assigns role (Admin, Alumni, Student) to user

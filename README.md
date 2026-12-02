@@ -207,3 +207,63 @@ Tarayıcınızdan erişin:
 * **Mezun Rehberi:** [http://localhost:5100/Alumni](http://localhost:5100/Alumni)
 * **Jenerik 404 Sayfası:** [http://localhost:5100/not-found](http://localhost:5100/not-found)
 * **Swagger API Dokümantasyonu:** [http://localhost:5100/swagger](http://localhost:5100/swagger)
+
+
+---
+
+## Dış Servis Entegrasyonları (Mailtrap + Nager.Date)
+
+### Katmanlar ve akış
+
+```mermaid
+flowchart LR
+  A[Account / Auth / Admin Controller] --> B[Business: EmailService]
+  B --> C[API: MailtrapProvider]
+  C --> D[Mailtrap SMTP Sandbox]
+  A --> E[Business: PasswordResetService]
+  E --> B
+  E --> F[DataAccess / EF Core]
+  E --> G[Data Protection Token Provider]
+  H[HolidaysController] --> I[Business: HolidayService]
+  I --> J[API: NagerDateProvider]
+  J --> K[Nager.Date REST API]
+```
+
+- Domain: kullanıcı varlığı ve repository sözleşmeleri.
+- DataAccess: EF Core üzerinden kalıcı veri; şifre değişikliği atomik güncelleme ile yapılır.
+- Business: servisler ve dış sağlayıcı arayüzleri; e-posta içerikleri, şifre sıfırlama ve tatil verisinin sıralanması.
+- API: MVC/REST controller'ları, Razor ekranları, DI, SMTP/HTTP ve Data Protection sağlayıcıları.
+
+### Mailtrap kurulumu
+
+1. https://mailtrap.io/ adresinde hesap açın.
+2. Email Testing → Sandboxes → My Sandbox → Integration → SMTP ayarlarını kopyalayın. [Mailtrap dokümanı](https://docs.mailtrap.io/email-sandbox/setup/sandbox-smtp-integration).
+3. Docker için `.env.example` dosyasını `.env` olarak kopyalayın, veritabanı ayarlarını ve `MAILTRAP_USERNAME`, `MAILTRAP_PASSWORD` değişkenlerini doldurun. `.env` dosyasını Git'e eklemeyin. `docker compose up --build` ile başlatın.
+4. Yerel .NET için API projesine user-secrets tanımlayın:
+
+```bash
+dotnet user-secrets init --project src/Konekto.API
+dotnet user-secrets set "Mail:Username" "SANDBOX_USERNAME" --project src/Konekto.API
+dotnet user-secrets set "Mail:Password" "SANDBOX_PASSWORD" --project src/Konekto.API
+dotnet user-secrets set "App:PublicBaseUrl" "http://localhost:5100" --project src/Konekto.API
+dotnet run --project src/Konekto.API
+```
+
+SMTP varsayılanı sandbox.smtp.mailtrap.io:2525 ve STARTTLS'tir. Sandbox gerçek alıcıya değil, Mailtrap test kutusuna teslim eder. Üretimde doğrulanmış gönderim altyapısı, HTTPS ve güvenli gizli anahtar saklama gerekir.
+
+### Test senaryoları
+
+| İster | İşlem | Beklenen sonuç |
+| --- | --- | --- |
+| Yönetici mail testi | Admin → Dış Servisler → Test E-postası Gönder | Sandbox'ta test mesajı; başarısızsa kullanıcı dostu hata |
+| MVC kayıt | /Account/Register | Başarılı kayıt ve hoş geldiniz mesajı |
+| API kayıt | POST /api/auth/register | 201, emailSent alanı ve Sandbox mesajı |
+| Şifremi unuttum | /Account/ForgotPassword | Aktif hesap için bağlantı, her hesap için aynı yanıt |
+| Şifre sıfırlama | Sandbox bağlantısını aç, yeni şifre belirle | Yeni şifre ile giriş, eski şifre ve kullanılmış bağlantı geçersiz |
+| İkinci servis | /Holidays veya Admin → Resmî Tatil Takvimi | Nager.Date üzerinden Türkiye tarihleri |
+
+API şifre sıfırlama: POST /api/auth/forgot-password JSON `{"email":"test@example.com"}`; POST /api/auth/reset-password JSON `{"token":"...","password":"NewPassword123!","confirmPassword":"NewPassword123!"}`.
+
+Şifre sıfırlama token'ı ASP.NET Core Data Protection ile korunur, 30 dakika geçerlidir ve mevcut parola hash'ine bağlıdır. Atomik güncelleme eski token'ların yeniden kullanılmasını engeller; yeni DB tablosu veya migration gerekmez. Docker anahtarları ayrı volume'da korunur; üretimde anahtarları erişim kontrollü, şifreli ve çoklu sunucular için ortak bir depoda tutun. Mevcut oturum/JWT'lerin genel iptali ayrı bir güvenlik geliştirmesidir. Reset ve test endpoint'lerinde IP bazlı hız sınırı vardır. Gerçek kullanıcı e-postası/şifresi ve reset linkiyle test yaparken gizliliğe dikkat edin.
+
+Nager.Date: https://date.nager.at/ — ikinci dış servis, API anahtarı olmadan `GET /api/v3/PublicHolidays/{year}/TR` ile çalışır. Takvim API kapsamıyla sınırlıdır, üniversite akademik takvimi değildir. Ağ hatasında uyarı gösterilir.

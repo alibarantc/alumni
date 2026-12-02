@@ -1,3 +1,6 @@
+using Konekto.Business.Services;
+using Microsoft.AspNetCore.RateLimiting;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,11 +18,15 @@ public class AuthController : ControllerBase
 {
     private readonly IUserRepository _userRepository;
     private readonly JwtTokenService _jwtTokenService;
+    private readonly EmailService _email;
+    private readonly PasswordResetService _passwordReset;
 
-    public AuthController(IUserRepository userRepository, JwtTokenService jwtTokenService)
+    public AuthController(IUserRepository userRepository, JwtTokenService jwtTokenService, EmailService email, PasswordResetService passwordReset)
     {
         _userRepository = userRepository;
         _jwtTokenService = jwtTokenService;
+        _email = email;
+        _passwordReset = passwordReset;
     }
 
     /// <summary>
@@ -76,18 +83,20 @@ public class AuthController : ControllerBase
             FirstName = request.FirstName,
             LastName = request.LastName,
             Email = request.Email.Trim().ToLower(),
-            Role = string.IsNullOrWhiteSpace(request.Role) ? "Alumni" : request.Role,
+            Role = request.Role == "Student" ? "Student" : "Alumni",
             PasswordHash = PasswordHasher.HashPassword(request.Password),
             CreatedAt = DateTime.UtcNow,
             IsActive = true
         };
 
         await _userRepository.AddAsync(newUser);
+        var emailSent = await _email.SendWelcomeAsync(newUser.Email, newUser.FirstName);
         var token = _jwtTokenService.GenerateToken(newUser);
 
         return StatusCode(StatusCodes.Status201Created, new
         {
             message = "User registered successfully.",
+            emailSent,
             token,
             user = new
             {
@@ -97,6 +106,21 @@ public class AuthController : ControllerBase
                 role = newUser.Role
             }
         });
+    }
+
+    [AllowAnonymous, HttpPost("forgot-password"), EnableRateLimiting("password-reset")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordViewModel model, CancellationToken ct)
+    {
+        await _passwordReset.RequestAsync(model.Email, ct);
+        return Ok(new { message = "If an active account exists, a reset link will be sent." });
+    }
+
+    [AllowAnonymous, HttpPost("reset-password"), EnableRateLimiting("password-reset")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordViewModel model, CancellationToken ct)
+    {
+        if (!await _passwordReset.ResetAsync(model.Token, model.Password, ct))
+            return BadRequest(new { error = "Invalid, expired or already used reset link." });
+        return Ok(new { message = "Password updated." });
     }
 
     /// <summary>

@@ -73,6 +73,19 @@
     </div>
 }
 
+<div class="admin-card mb-4">
+    <h2 class="h5 fw-bold"><i class="fa-solid fa-envelope me-2"></i>Dış Servisler</h2>
+    <p class="text-muted small">Mailtrap SMTP test mesajı Sandbox gelen kutusuna ulaşır.</p>
+    <form asp-action="TestEmail" method="post" class="row g-2 align-items-end">
+        <div class="col-md-7">
+            <label for="testEmail" class="form-label">Alıcı e-posta</label>
+            <input id="testEmail" name="email" type="email" maxlength="254" required class="form-control" placeholder="test@example.com" />
+        </div>
+        <div class="col-md-5"><button type="submit" class="btn btn-primary">Test E-postası Gönder</button></div>
+    </form>
+    <a asp-controller="Holidays" asp-action="Index" class="btn btn-outline-primary mt-3">Resmî Tatil Takvimi (Nager.Date)</a>
+</div>
+
 <!-- 2. SİSTEM METRİKLERİ -->
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-lg-2">
