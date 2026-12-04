@@ -67,7 +67,16 @@ public class AuthController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest(new { error = "Email and Password are required." });
 
-        var existing = await _userRepository.GetByEmailAsync(request.Email);
+        var role = string.IsNullOrWhiteSpace(request.Role) ? "Alumni" : request.Role.Trim();
+        if (!string.Equals(role, "Alumni", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(role, "Student", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new { error = "Registration role must be Alumni or Student." });
+        }
+        role = string.Equals(role, "Student", StringComparison.OrdinalIgnoreCase) ? "Student" : "Alumni";
+
+        var email = request.Email.Trim().ToLowerInvariant();
+        var existing = await _userRepository.GetByEmailAsync(email);
         if (existing != null)
             return Conflict(new { error = "A user with this email already exists." });
 
@@ -75,8 +84,8 @@ public class AuthController : ControllerBase
         {
             FirstName = request.FirstName,
             LastName = request.LastName,
-            Email = request.Email.Trim().ToLower(),
-            Role = string.IsNullOrWhiteSpace(request.Role) ? "Alumni" : request.Role,
+            Email = email,
+            Role = role,
             PasswordHash = PasswordHasher.HashPassword(request.Password),
             CreatedAt = DateTime.UtcNow,
             IsActive = true

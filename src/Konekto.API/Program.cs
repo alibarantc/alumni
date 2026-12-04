@@ -40,8 +40,22 @@ builder.Services.AddSingleton<JwtTokenService>();
 var jwtSecretKey = builder.Configuration["Jwt:SecretKey"] ?? builder.Configuration["Jwt:Secret"] ?? JwtTokenService.DefaultSecretKey;
 builder.Services.AddAuthentication(options =>
 {
-    options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+    options.DefaultScheme = "CookieOrBearer";
+    options.DefaultChallengeScheme = "CookieOrBearer";
+})
+.AddPolicyScheme("CookieOrBearer", "Cookie or bearer", options =>
+{
+    options.ForwardDefaultSelector = context =>
+    {
+        var authorization = context.Request.Headers["Authorization"].FirstOrDefault();
+        return context.Request.Path.StartsWithSegments("/api") ||
+               authorization?.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) == true ||
+               context.Request.Headers.ContainsKey("X-Auth-Token") ||
+               (context.Request.Cookies.ContainsKey("konekto_token") &&
+                !context.Request.Cookies.ContainsKey("Konekto.AuthCookie"))
+            ? JwtBearerDefaults.AuthenticationScheme
+            : CookieAuthenticationDefaults.AuthenticationScheme;
+    };
 })
 .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
 {
@@ -66,6 +80,25 @@ builder.Services.AddAuthentication(options =>
         ValidAudience = JwtTokenService.DefaultAudience,
         ValidateLifetime = true,
         ClockSkew = TimeSpan.FromMinutes(5)
+    };
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            if (string.IsNullOrWhiteSpace(context.Token) &&
+                context.Request.Headers.TryGetValue("X-Auth-Token", out var customHeader))
+            {
+                context.Token = customHeader.FirstOrDefault();
+            }
+
+            if (string.IsNullOrWhiteSpace(context.Token) &&
+                context.Request.Cookies.TryGetValue("konekto_token", out var cookieToken))
+            {
+                context.Token = cookieToken;
+            }
+
+            return Task.CompletedTask;
+        }
     };
 });
 

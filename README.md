@@ -60,6 +60,7 @@ Sistemi test etmek için veritabanına otomatik olarak aşağıdaki hesaplar toh
 
 ### 3. Kullanıcı Kayıt & Giriş / Çıkış (Register, Login & Logout)
 - **Kayıt Sayfası (`/Account/Register`):** Ad, Soyad, E-Posta, Şifre, Rol (`Alumni` veya `Student`), Bölüm seçimi, Mezuniyet Yılı ve Şirket/Unvan alanlarını içerir. Şifreler **PBKDF2-HMAC-SHA256** ile tuzlanarak (salt) güvenle saklanır.
+- API kayıt uç noktası (`POST /api/auth/register`) da yalnızca `Alumni` veya `Student` rolünü kabul eder; yönetici rolü yalnızca yönetici paneli/API'sinden atanabilir. `/api/users` yönetim uç noktaları Admin rolü gerektirir.
 - **Giriş Sayfası (`/Account/Login`):** Kullanıcıyı doğrular, Cookie oluşturur ve API için `konekto_token` üretir. Admin rolü doğrudan `/Admin` paneline yönlendirilir.
 - **Çıkış (`/Account/Logout`):** Cookie ve token'ları temizleyerek güvenli oturum kapatma sağlar.
 
@@ -86,6 +87,7 @@ Sistemi test etmek için veritabanına otomatik olarak aşağıdaki hesaplar toh
 - `POST /api/auth/login`: `{ email, password }` alır; `{ token, tokenType: "Bearer", user }` döner.
 - `POST /api/auth/register`: Yeni kullanıcı kaydeder ve token döner.
 - `GET /api/auth/me`: `Authorization: Bearer <token>` başlığıyla çağrıldığında doğrulanmış kullanıcı bilgilerini döner.
+- Cookie, Bearer token ve `X-Auth-Token` kimlik doğrulaması API uç noktalarında desteklenir; giriş yapmamış API istemcileri `401`, yetersiz rolü olanlar `403` alır.
 - `GET /api/admin/users`: Yalnızca `Admin` rolü için kullanıcı listesini döner (`AuthMiddleware` + JWT Bearer korumalı).
 - `PUT /api/admin/users/{id}/role`: Yalnızca `Admin` rolü için kullanıcının rolünü günceller.
 
