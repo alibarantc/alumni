@@ -316,16 +316,38 @@
                                 <i class="fa-solid fa-users text-muted"></i> Mezun Rehberi
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="About">
-                                <i class="fa-solid fa-circle-nodes text-muted"></i> Ekosistem
-                            </a>
-                        </li>
-                        @if (User.Identity != null && User.Identity.IsAuthenticated && User.IsInRole("Admin"))
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-danger fw-bold" asp-controller="Admin" asp-action="Index">
+                                        <i class="fa-solid fa-shield-halved text-danger"></i> Yönetici Paneli
+                                    </a>
+                                </li>
+                            }
+                            else if (User.IsInRole("Alumni"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-primary fw-bold" asp-controller="Account" asp-action="AlumniPortal">
+                                        <i class="fa-solid fa-graduation-cap text-primary"></i> Mezun Panelim
+                                    </a>
+                                </li>
+                            }
+                            else if (User.IsInRole("Student"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-success fw-bold" asp-controller="Account" asp-action="StudentPortal">
+                                        <i class="fa-solid fa-book-open-reader text-success"></i> Öğrenci Portalı
+                                    </a>
+                                </li>
+                            }
+                        }
+                        else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-danger fw-bold" asp-controller="Admin" asp-action="Index">
-                                    <i class="fa-solid fa-shield-halved text-danger"></i> Yönetici Paneli
+                                <a class="nav-link" asp-controller="Home" asp-action="About">
+                                    <i class="fa-solid fa-circle-nodes text-muted"></i> Ekosistem
                                 </a>
                             </li>
                         }
@@ -346,9 +368,12 @@
                                 _ => "bg-primary-subtle text-primary"
                             };
 
-                            <a asp-controller="Announcements" asp-action="Create" class="btn btn-sm btn-konekto rounded-pill px-3 py-2">
-                                <i class="fa-solid fa-plus me-1"></i> Duyuru Yayınla
-                            </a>
+                            @if (User.IsInRole("Admin") || User.IsInRole("Alumni"))
+                            {
+                                <a asp-controller="Announcements" asp-action="Create" class="btn btn-sm btn-konekto rounded-pill px-3 py-2">
+                                    <i class="fa-solid fa-plus me-1"></i> Duyuru Yayınla
+                                </a>
+                            }
 
                             <div class="dropdown">
                                 <button class="btn btn-sm btn-light border dropdown-toggle rounded-pill px-3 py-2 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -370,6 +395,27 @@
                                             </a>
                                         </li>
                                     }
+                                    @if (User.IsInRole("Alumni") || User.IsInRole("Admin"))
+                                    {
+                                        <li>
+                                            <a class="dropdown-item rounded-2 py-2 small text-primary" asp-controller="Account" asp-action="AlumniPortal">
+                                                <i class="fa-solid fa-graduation-cap me-2"></i> Mezun Panelim
+                                            </a>
+                                        </li>
+                                    }
+                                    @if (User.IsInRole("Student") || User.IsInRole("Admin"))
+                                    {
+                                        <li>
+                                            <a class="dropdown-item rounded-2 py-2 small text-success" asp-controller="Account" asp-action="StudentPortal">
+                                                <i class="fa-solid fa-book-open-reader me-2"></i> Öğrenci Portalı
+                                            </a>
+                                        </li>
+                                    }
+                                    <li>
+                                        <a class="dropdown-item rounded-2 py-2 small" asp-controller="Home" asp-action="About">
+                                            <i class="fa-solid fa-circle-nodes text-secondary me-2"></i> Ekosistem
+                                        </a>
+                                    </li>
                                     <li><hr class="dropdown-divider"></li>
                                     <li>
                                         <a class="dropdown-item rounded-2 py-2 small text-danger" asp-controller="Account" asp-action="Logout">

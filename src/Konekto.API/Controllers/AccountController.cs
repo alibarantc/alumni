@@ -106,6 +106,12 @@ public class AccountController : Controller
         if (user.Role == "Admin")
             return RedirectToAction("Index", "Admin");
 
+        if (user.Role == "Alumni")
+            return RedirectToAction("AlumniPortal", "Account");
+
+        if (user.Role == "Student")
+            return RedirectToAction("StudentPortal", "Account");
+
         return RedirectToAction("Index", "Home");
     }
 
@@ -266,6 +272,90 @@ public class AccountController : Controller
 
         TempData["Success"] = "Profil bilgileriniz başarıyla güncellendi.";
         return RedirectToAction("Profile");
+    }
+
+    // GET: /Account/AlumniPortal (Alumni-specific page)
+    [Authorize(Roles = "Alumni,Admin")]
+    [HttpGet]
+    public async Task<IActionResult> AlumniPortal()
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+            return RedirectToAction("Login");
+
+        var user = await _userRepository.GetByIdAsync(userId);
+        var alumni = await _db.Alumni
+            .Include(a => a.Department)
+            .FirstOrDefaultAsync(a => a.UserId == userId);
+
+        ViewBag.User = user;
+        ViewBag.Alumni = alumni;
+
+        try
+        {
+            ViewBag.RecentJobs = await _db.JobPostings
+                .Include(j => j.Company)
+                .Where(j => j.IsActive)
+                .OrderByDescending(j => j.CreatedAt)
+                .Take(4)
+                .ToListAsync();
+
+            ViewBag.RecentAnnouncements = await _db.Announcements
+                .Where(a => a.IsActive)
+                .OrderByDescending(a => a.CreatedAt)
+                .Take(3)
+                .ToListAsync();
+        }
+        catch
+        {
+            ViewBag.RecentJobs = new List<JobPosting>();
+            ViewBag.RecentAnnouncements = new List<Announcement>();
+        }
+
+        return View();
+    }
+
+    // GET: /Account/StudentPortal (Student-specific page)
+    [Authorize(Roles = "Student,Admin")]
+    [HttpGet]
+    public async Task<IActionResult> StudentPortal()
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+            return RedirectToAction("Login");
+
+        var user = await _userRepository.GetByIdAsync(userId);
+        ViewBag.User = user;
+
+        try
+        {
+            ViewBag.OpenJobs = await _db.JobPostings
+                .Include(j => j.Company)
+                .Where(j => j.IsActive)
+                .OrderByDescending(j => j.CreatedAt)
+                .Take(6)
+                .ToListAsync();
+
+            ViewBag.Mentors = await _db.Alumni
+                .Include(a => a.Department)
+                .Where(a => a.IsProfilePublic)
+                .Take(4)
+                .ToListAsync();
+
+            ViewBag.CareerAnnouncements = await _db.Announcements
+                .Where(a => a.IsActive && (a.Category == "Kariyer" || a.Category == "Etkinlik"))
+                .OrderByDescending(a => a.CreatedAt)
+                .Take(3)
+                .ToListAsync();
+        }
+        catch
+        {
+            ViewBag.OpenJobs = new List<JobPosting>();
+            ViewBag.Mentors = new List<Alumni>();
+            ViewBag.CareerAnnouncements = new List<Announcement>();
+        }
+
+        return View();
     }
 
     // GET: /Account/AccessDenied

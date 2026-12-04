@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Konekto.Domain.Entities;
 using Konekto.Domain.Interfaces;
@@ -38,6 +39,7 @@ public class AnnouncementsController : Controller
     }
 
     // GET: /Announcements/Create
+    [Authorize(Roles = "Admin,Alumni")]
     [HttpGet]
     public IActionResult Create()
     {
@@ -45,6 +47,7 @@ public class AnnouncementsController : Controller
     }
 
     // POST: /Announcements/Create
+    [Authorize(Roles = "Admin,Alumni")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Announcement announcement)
@@ -58,13 +61,14 @@ public class AnnouncementsController : Controller
         announcement.CreatedAt = DateTime.UtcNow;
         announcement.IsActive = true;
         if (string.IsNullOrWhiteSpace(announcement.Author))
-            announcement.Author = "Yönetici";
+            announcement.Author = User.Identity?.Name ?? "Yönetici";
 
         await _repository.AddAsync(announcement);
         return RedirectToAction(nameof(Index));
     }
 
     // GET: /Announcements/Delete/5
+    [Authorize(Roles = "Admin,Alumni")]
     public async Task<IActionResult> Delete(int id)
     {
         var announcement = await _repository.GetByIdAsync(id);

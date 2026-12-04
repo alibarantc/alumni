@@ -37,7 +37,7 @@ builder.Services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
 builder.Services.AddSingleton<JwtTokenService>();
 
 // Configure Authentication (Cookies + JWT Bearer)
-var jwtSecretKey = builder.Configuration["Jwt:SecretKey"] ?? JwtTokenService.DefaultSecretKey;
+var jwtSecretKey = builder.Configuration["Jwt:SecretKey"] ?? builder.Configuration["Jwt:Secret"] ?? JwtTokenService.DefaultSecretKey;
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
@@ -84,19 +84,20 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Seed Database automatically on startup (creates default admin & users)
+// Apply Migrations & Seed Database automatically on startup (creates default admin & users)
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     try
     {
         var context = services.GetRequiredService<KonektoDbContext>();
+        await context.Database.MigrateAsync();
         await DatabaseSeeder.SeedAsync(context);
     }
     catch (Exception ex)
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogWarning(ex, "Veritabanı seeding sırasında geçici bir uyarı oluştu.");
+        logger.LogWarning(ex, "Veritabanı migration/seeding sırasında geçici bir uyarı oluştu.");
     }
 }
 
@@ -728,20 +729,6 @@ app.MapPost("/api/seed", async (KonektoDbContext db) =>
         });
     }
 });
-
-// Auto-seed Database on startup if available
-using (var scope = app.Services.CreateScope())
-{
-    try
-    {
-        var db = scope.ServiceProvider.GetRequiredService<KonektoDbContext>();
-        await DatabaseSeeder.SeedAsync(db);
-    }
-    catch
-    {
-        // Suppress if DB container is not yet spun up
-    }
-}
 
 app.Run();
 

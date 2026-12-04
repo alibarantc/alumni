@@ -18,9 +18,12 @@ public class JwtTokenService
         _configuration = configuration;
     }
 
+    private string GetSecretKey() =>
+        _configuration["Jwt:SecretKey"] ?? _configuration["Jwt:Secret"] ?? DefaultSecretKey;
+
     public string GenerateToken(User user)
     {
-        var secretKey = _configuration["Jwt:SecretKey"] ?? DefaultSecretKey;
+        var secretKey = GetSecretKey();
         var issuer = _configuration["Jwt:Issuer"] ?? DefaultIssuer;
         var audience = _configuration["Jwt:Audience"] ?? DefaultAudience;
 
@@ -54,7 +57,7 @@ public class JwtTokenService
 
     public ClaimsPrincipal? ValidateToken(string token)
     {
-        var secretKey = _configuration["Jwt:SecretKey"] ?? DefaultSecretKey;
+        var secretKey = GetSecretKey();
         var issuer = _configuration["Jwt:Issuer"] ?? DefaultIssuer;
         var audience = _configuration["Jwt:Audience"] ?? DefaultAudience;
 

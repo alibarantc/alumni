@@ -75,16 +75,19 @@ Sistemi test etmek için veritabanına otomatik olarak aşağıdaki hesaplar toh
 - **Hesap Durumu:** Kullanıcı hesapları anında dondurulabilir veya aktifleştirilebilir.
 - **Veri Moderasyonu:** Tüm duyurular ve iş ilanları incelenip silinebilir.
 
-### 6. Kullanıcı Rolüne Göre Dinamik Navigasyon (`_Layout.cshtml`)
-- **Giriş Yapılmamışsa:** Üst menüde *"Giriş Yap"* ve *"Kayıt Ol"* butonları görüntülenir.
-- **Giriş Yapılmışsa:** Kullanıcı adı ve rol rozeti (örn: `[Admin]`, `[Alumni]`, `[Student]`) ile modern açılır menü gösterilir.
-- **Admin Rolü Varsa:** Üst menüde kırmızı kalkan ikonuyla vurgulanan **"Yönetici Paneli"** bağlantısı belirir.
+### 6. Kullanıcı Rolüne Göre Dinamik Navigasyon & Özel Sayfalar (`_Layout.cshtml`)
+- **Giriş Yapılmamışsa (Guest):** Üst menüde *"Ekosistem"*, *"Giriş Yap"* ve *"Kayıt Ol"* butonları görüntülenir; duyuru yayınlama veya yönetim bağlantıları gizlenir.
+- **Admin Rolü:** Üst menüde kırmızı kalkan ikonuyla vurgulanan **"Yönetici Paneli"** (`/Admin`) ve **"Duyuru Yayınla"** bağlantıları belirir.
+- **Alumni (Mezun) Rolü:** Üst menüde **"Mezun Panelim"** (`/Account/AlumniPortal`) ve **"Duyuru Yayınla"** bağlantıları görüntülenir.
+- **Student (Öğrenci) Rolü:** Üst menüde **"Öğrenci Portalı"** (`/Account/StudentPortal`) görüntülenir; staj/iş fırsatları ve mentorluk eşleşmeleri sunulur (duyuru ekleme/silme yetkisi kapalıdır).
 - **Kullanıcıya Özel Profil:** `/Account/Profile` sayfasında kullanıcı kendi rol bilgilerini, şirket, unvan, LinkedIn ve biyografisini düzenleyebilir.
 
-### 7. REST API Kimlik Doğrulama Uç Noktaları
+### 7. REST API Kimlik Doğrulama & Yönetim Uç Noktaları
 - `POST /api/auth/login`: `{ email, password }` alır; `{ token, tokenType: "Bearer", user }` döner.
 - `POST /api/auth/register`: Yeni kullanıcı kaydeder ve token döner.
 - `GET /api/auth/me`: `Authorization: Bearer <token>` başlığıyla çağrıldığında doğrulanmış kullanıcı bilgilerini döner.
+- `GET /api/admin/users`: Yalnızca `Admin` rolü için kullanıcı listesini döner (`AuthMiddleware` + JWT Bearer korumalı).
+- `PUT /api/admin/users/{id}/role`: Yalnızca `Admin` rolü için kullanıcının rolünü günceller.
 
 ---
 

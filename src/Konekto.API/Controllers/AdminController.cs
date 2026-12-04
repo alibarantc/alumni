@@ -1,6 +1,10 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Konekto.API.Services;
 using Konekto.DataAccess.Context;
 using Konekto.Domain.Entities;
 using Konekto.Domain.Interfaces;
@@ -12,11 +16,13 @@ public class AdminController : Controller
 {
     private readonly KonektoDbContext _db;
     private readonly IUserRepository _userRepository;
+    private readonly JwtTokenService _jwtTokenService;
 
-    public AdminController(KonektoDbContext db, IUserRepository userRepository)
+    public AdminController(KonektoDbContext db, IUserRepository userRepository, JwtTokenService jwtTokenService)
     {
         _db = db;
         _userRepository = userRepository;
+        _jwtTokenService = jwtTokenService;
     }
 
     // GET: /Admin
@@ -61,6 +67,40 @@ public class AdminController : Controller
         var oldRole = user.Role;
         user.Role = newRole;
         await _userRepository.UpdateAsync(user);
+
+        // If admin updated their own active role, refresh cookie and JWT token immediately
+        var currentUserIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (currentUserIdStr == userId.ToString())
+        {
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
+                new(ClaimTypes.Email, user.Email),
+                new(ClaimTypes.Role, user.Role),
+                new("role", user.Role),
+                new("userId", user.Id.ToString())
+            };
+            var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(claimsIdentity));
+
+            var token = _jwtTokenService.GenerateToken(user);
+            Response.Cookies.Append("konekto_token", token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = false,
+                SameSite = SameSiteMode.Lax,
+                Expires = DateTimeOffset.UtcNow.AddHours(8)
+            });
+
+            if (newRole != "Admin")
+            {
+                TempData["Success"] = $"Rolünüz '{oldRole}' -> '{newRole}' olarak güncellendi. Yönetici erişiminiz sonlandırıldı.";
+                return RedirectToAction("Index", "Home");
+            }
+        }
 
         TempData["Success"] = $"{user.FirstName} {user.LastName} kullanıcısının rolü '{oldRole}' -> '{newRole}' olarak başarıyla güncellendi.";
         return RedirectToAction(nameof(Index));
