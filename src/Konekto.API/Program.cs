@@ -35,7 +35,9 @@ builder.Services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
 builder.Services.AddSingleton<JwtTokenService>();
 
 // Configure Authentication (Cookies + JWT Bearer)
-var jwtSecretKey = builder.Configuration["Jwt:SecretKey"] ?? builder.Configuration["Jwt:Secret"] ?? JwtTokenService.DefaultSecretKey;
+var jwtSecretKey = builder.Configuration["Jwt:SecretKey"] ?? builder.Configuration["Jwt:Secret"];
+if (string.IsNullOrWhiteSpace(jwtSecretKey) || Encoding.UTF8.GetByteCount(jwtSecretKey) < 32)
+    throw new InvalidOperationException("Configure a unique JWT signing secret of at least 32 bytes before starting Konekto.");
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? JwtTokenService.DefaultIssuer;
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? JwtTokenService.DefaultAudience;
 builder.Services.AddAuthentication(options =>
