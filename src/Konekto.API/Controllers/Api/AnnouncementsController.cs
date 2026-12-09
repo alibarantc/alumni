@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Konekto.Domain.Entities;
 using Konekto.Domain.Interfaces;
 
 namespace Konekto.API.Controllers.Api;
 
 [ApiController]
+[Authorize(Policy = "AdminApi")]
 [Route("api/[controller]")]
 public class AnnouncementsController : ControllerBase
 {
@@ -15,6 +17,7 @@ public class AnnouncementsController : ControllerBase
         _repository = repository;
     }
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Announcement>>> GetAll()
     {
@@ -22,6 +25,7 @@ public class AnnouncementsController : ControllerBase
         return Ok(announcements);
     }
 
+    [AllowAnonymous]
     [HttpGet("active")]
     public async Task<ActionResult<IEnumerable<Announcement>>> GetActive()
     {
@@ -29,6 +33,7 @@ public class AnnouncementsController : ControllerBase
         return Ok(announcements);
     }
 
+    [AllowAnonymous]
     [HttpGet("{id}")]
     public async Task<ActionResult<Announcement>> GetById(int id)
     {
