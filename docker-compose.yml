@@ -13,7 +13,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ConnectionStrings__DefaultConnection=Server=${DB_HOST:-db};Database=${DB_NAME:-KonektoDb};User Id=${DB_USER:-sa};Password=${DB_PASSWORD:-Your_strong_password123!};TrustServerCertificate=True;
-      - Jwt__Secret=${JWT_SECRET:-super_secret_konekto_alumni_jwt_key_2026_secure_minimum_32_chars!}
+      - Jwt__Secret=${JWT_SECRET:?Set JWT_SECRET in your .env file before starting Konekto.}
+      - Jwt__Issuer=${JWT_ISSUER:-Konekto.API}
+      - Jwt__Audience=${JWT_AUDIENCE:-Konekto.Clients}
     depends_on:
       - db
     restart: unless-stopped
