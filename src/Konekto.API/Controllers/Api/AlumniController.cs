@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Konekto.Domain.Entities;
 using Konekto.Domain.Interfaces;
 using Konekto.Business.Factories;
@@ -6,6 +7,7 @@ using Konekto.Business.Factories;
 namespace Konekto.API.Controllers.Api;
 
 [ApiController]
+[Authorize(Policy = "AdminApi")]
 [Route("api/[controller]")]
 public class AlumniController : ControllerBase
 {
