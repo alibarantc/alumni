@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Konekto.DataAccess.Context;
 using Konekto.Domain.Entities;
@@ -16,6 +19,7 @@ public class JobPostingsController : ControllerBase
         _context = context;
     }
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<object>>> GetAll()
     {
@@ -39,6 +43,7 @@ public class JobPostingsController : ControllerBase
         return Ok(postings);
     }
 
+    [AllowAnonymous]
     [HttpGet("{id}")]
     public async Task<ActionResult<object>> GetById(int id)
     {
@@ -64,6 +69,7 @@ public class JobPostingsController : ControllerBase
         });
     }
 
+    [Authorize(Policy = "AdminApi")]
     [HttpPost]
     public async Task<ActionResult<object>> Create([FromBody] JobPostingCreateDto dto)
     {
@@ -94,6 +100,7 @@ public class JobPostingsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = posting.Id }, posting);
     }
 
+    [Authorize(Policy = "AdminApi")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] JobPostingCreateDto dto)
     {
@@ -111,6 +118,7 @@ public class JobPostingsController : ControllerBase
         return Ok(new { posting.Id, posting.Title, posting.EmploymentType, posting.Location });
     }
 
+    [Authorize(Policy = "AdminApi")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -127,6 +135,7 @@ public class JobPostingsController : ControllerBase
     // NESTED APPLICATION ROUTES
     // ==========================================
 
+    [Authorize(Policy = "AdminApi")]
     [HttpGet("{jobPostingId}/applications")]
     public async Task<ActionResult<IEnumerable<object>>> GetApplications(int jobPostingId)
     {
@@ -153,6 +162,7 @@ public class JobPostingsController : ControllerBase
         return Ok(applications);
     }
 
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = "Student,Alumni")]
     [HttpPost("{jobPostingId}/applications")]
     public async Task<ActionResult<object>> CreateApplication(int jobPostingId, [FromBody] ApplicationCreateDto dto)
     {
@@ -160,10 +170,21 @@ public class JobPostingsController : ControllerBase
         if (posting == null)
             return NotFound(new { message = $"İş ilanı bulunamadı (ID: {jobPostingId})" });
 
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdValue, out var userId))
+            return Unauthorized();
+
+        var alumni = await _context.Alumni.FirstOrDefaultAsync(a => a.UserId == userId);
+        if (alumni is null)
+            return BadRequest(new { message = "Complete your alumni profile before applying." });
+
+        if (dto.AlumniId != alumni.Id)
+            return Forbid();
+
         var app = new Application
         {
             JobPostingId = jobPostingId,
-            AlumniId = dto.AlumniId,
+            AlumniId = alumni.Id,
             CoverLetter = dto.CoverLetter,
             Status = "Pending",
             AppliedAt = DateTime.UtcNow
@@ -174,6 +195,73 @@ public class JobPostingsController : ControllerBase
 
         return Created($"/api/job-postings/{jobPostingId}/applications/{app.Id}", app);
     }
+
+    [Authorize(Policy = "AdminApi")]
+    [HttpGet("{jobPostingId}/applications/{id}")]
+    public async Task<ActionResult<object>> GetApplication(int jobPostingId, int id)
+    {
+        var application = await _context.Applications
+            .Include(a => a.Alumni)
+            .Include(a => a.JobPosting)
+            .FirstOrDefaultAsync(a => a.Id == id && a.JobPostingId == jobPostingId);
+
+        if (application is null)
+            return NotFound();
+
+        return Ok(new
+        {
+            application.Id,
+            application.JobPostingId,
+            application.AlumniId,
+            application.CoverLetter,
+            application.Status,
+            application.AppliedAt,
+            Applicant = application.Alumni == null ? null : new { application.Alumni.Id, application.Alumni.Name },
+            JobPosting = application.JobPosting == null ? null : new { application.JobPosting.Id, application.JobPosting.Title }
+        });
+    }
+
+    [Authorize(Policy = "AdminApi")]
+    [HttpPut("{jobPostingId}/applications/{id}")]
+    public async Task<IActionResult> UpdateApplication(int jobPostingId, int id, [FromBody] ApplicationUpdateDto dto)
+    {
+        var application = await _context.Applications
+            .FirstOrDefaultAsync(a => a.Id == id && a.JobPostingId == jobPostingId);
+
+        if (application is null)
+            return NotFound();
+
+        if (string.IsNullOrWhiteSpace(dto.Status))
+            return BadRequest(new { message = "Status is required." });
+
+        application.Status = dto.Status;
+        if (dto.CoverLetter is not null)
+            application.CoverLetter = dto.CoverLetter;
+
+        await _context.SaveChangesAsync();
+        return Ok(new { application.Id, application.Status, application.CoverLetter });
+    }
+
+    [Authorize(Policy = "AdminApi")]
+    [HttpDelete("{jobPostingId}/applications/{id}")]
+    public async Task<IActionResult> DeleteApplication(int jobPostingId, int id)
+    {
+        var application = await _context.Applications
+            .FirstOrDefaultAsync(a => a.Id == id && a.JobPostingId == jobPostingId);
+
+        if (application is null)
+            return NotFound();
+
+        _context.Applications.Remove(application);
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+}
+
+public class ApplicationUpdateDto
+{
+    public string Status { get; set; } = "Pending";
+    public string? CoverLetter { get; set; }
 }
 
 public class JobPostingCreateDto

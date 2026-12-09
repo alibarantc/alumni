@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Konekto.DataAccess.Context;
+using Konekto.Business.Security;
 using Konekto.Domain.Entities;
 using Konekto.Domain.Interfaces;
 
 namespace Konekto.API.Controllers.Api;
 
 [ApiController]
+[Authorize(Policy = "AdminApi")]
 [Route("api/[controller]")]
 public class UsersController : ControllerBase
 {
@@ -53,13 +56,32 @@ public class UsersController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<object>> Create([FromBody] CreateUserRequest request)
     {
+        if (string.IsNullOrWhiteSpace(request.FirstName)
+            || string.IsNullOrWhiteSpace(request.LastName)
+            || string.IsNullOrWhiteSpace(request.Email))
+            return BadRequest(new { message = "First name, last name, and email are required." });
+
+        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
+            return BadRequest(new { message = "Password must be at least 8 characters long." });
+
+        var requestedRole = string.IsNullOrWhiteSpace(request.Role) ? "Alumni" : request.Role.Trim();
+        var role = requestedRole.ToLowerInvariant() switch
+        {
+            "alumni" => "Alumni",
+            "student" => "Student",
+            "admin" => "Admin",
+            _ => null
+        };
+        if (role is null)
+            return BadRequest(new { message = "Role must be Alumni, Student, or Admin." });
+
         var user = new User
         {
-            FirstName = request.FirstName,
-            LastName = request.LastName,
-            Email = request.Email,
-            Role = string.IsNullOrWhiteSpace(request.Role) ? "Alumni" : request.Role,
-            PasswordHash = "HashedSamplePassword",
+            FirstName = request.FirstName.Trim(),
+            LastName = request.LastName.Trim(),
+            Email = request.Email.Trim().ToLowerInvariant(),
+            Role = role,
+            PasswordHash = PasswordHasher.HashPassword(request.Password),
             CreatedAt = DateTime.UtcNow,
             IsActive = true
         };
@@ -191,6 +213,7 @@ public class CreateUserRequest
     public string LastName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string Role { get; set; } = "Alumni";
+    public string Password { get; set; } = string.Empty;
 }
 
 public class UpdateUserRequest

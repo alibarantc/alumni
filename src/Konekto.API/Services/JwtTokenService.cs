@@ -9,7 +9,6 @@ namespace Konekto.API.Services;
 public class JwtTokenService
 {
     private readonly IConfiguration _configuration;
-    public const string DefaultSecretKey = "Konekto_Secure_Alumni_SuperSecret_Jwt_SigningKey_2026_!#%&";
     public const string DefaultIssuer = "Konekto.API";
     public const string DefaultAudience = "Konekto.Clients";
 
@@ -18,8 +17,14 @@ public class JwtTokenService
         _configuration = configuration;
     }
 
-    private string GetSecretKey() =>
-        _configuration["Jwt:SecretKey"] ?? _configuration["Jwt:Secret"] ?? DefaultSecretKey;
+    private string GetSecretKey()
+    {
+        var secretKey = _configuration["Jwt:SecretKey"] ?? _configuration["Jwt:Secret"];
+        if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
+            throw new InvalidOperationException("Configure a unique JWT signing secret of at least 32 bytes.");
+
+        return secretKey;
+    }
 
     public string GenerateToken(User user)
     {

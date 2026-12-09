@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Konekto.API.Models;
 using Konekto.API.Services;
@@ -26,6 +27,7 @@ public class AuthController : ControllerBase
     /// Whiteboard Client-Server Token Authentication:
     /// Client sends Username/Password -> Server validates & responds with Token
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
     {
@@ -61,11 +63,24 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Register a new user via API
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto request)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest(new { error = "Email and Password are required." });
+
+        if (string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.LastName))
+            return BadRequest(new { error = "FirstName and LastName are required." });
+
+        if (request.Password.Length < 8)
+            return BadRequest(new { error = "Password must be at least 8 characters long." });
+
+        var requestedRole = request.Role?.Trim();
+        if (!string.IsNullOrEmpty(requestedRole)
+            && !requestedRole.Equals("Alumni", StringComparison.OrdinalIgnoreCase)
+            && !requestedRole.Equals("Student", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { error = "Role must be either Alumni or Student." });
 
         var existing = await _userRepository.GetByEmailAsync(request.Email);
         if (existing != null)
@@ -76,7 +91,7 @@ public class AuthController : ControllerBase
             FirstName = request.FirstName,
             LastName = request.LastName,
             Email = request.Email.Trim().ToLower(),
-            Role = string.IsNullOrWhiteSpace(request.Role) ? "Alumni" : request.Role,
+            Role = string.Equals(requestedRole, "Student", StringComparison.OrdinalIgnoreCase) ? "Student" : "Alumni",
             PasswordHash = PasswordHasher.HashPassword(request.Password),
             CreatedAt = DateTime.UtcNow,
             IsActive = true
@@ -102,7 +117,7 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Whiteboard Client requests with token -> Server responds with user profile
     /// </summary>
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [HttpGet("me")]
     public async Task<IActionResult> GetCurrentUser()
     {
