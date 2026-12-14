@@ -1,6 +1,6 @@
 @model Konekto.API.Controllers.Portrait
 @{
-    var ink = new[] { "#244c91", "#11675e", "#71448a", "#904522" }[Model.Id % 4];
+    var ink = new[] { "#00543e", "#176754", "#815b07", "#365c34" }[Model.Id % 4];
 }
 <a asp-controller="Alumni" asp-action="Portrait" asp-route-id="@Model.Id" class="card card-custom h-100 text-decoration-none p-4" style="border-top:3px solid @ink">
     <div class="d-flex align-items-center gap-3 mb-3">
