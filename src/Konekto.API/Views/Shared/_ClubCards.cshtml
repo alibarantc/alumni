@@ -27,18 +27,22 @@
 <div class="club-tools d-flex flex-wrap gap-3 align-items-center justify-content-between my-4">
     <div class="d-flex gap-2 flex-wrap" role="group" aria-label="Faaliyet alanı">
         <button class="btn rounded-pill px-3" data-filter="" aria-pressed="true">Tümü</button>
-        @foreach(var c in clubs){
-            <button class="btn rounded-pill px-3" data-filter="@c.Category" aria-pressed="false">@c.Category</button>
-        }
+        <button class="btn rounded-pill px-3" data-filter="Spor ve Sağlık" aria-pressed="false">Spor ve Sağlık</button>
+<button class="btn rounded-pill px-3" data-filter="Bilim ve Teknoloji" aria-pressed="false">Bilim ve Teknoloji</button>
+<button class="btn rounded-pill px-3" data-filter="Kariyer ve Gelişim" aria-pressed="false">Kariyer ve Gelişim</button>
+<button class="btn rounded-pill px-3" data-filter="Sosyal Sorumluluk" aria-pressed="false">Sosyal Sorumluluk</button>
+<button class="btn rounded-pill px-3" data-filter="Sanat ve Kültür" aria-pressed="false">Sanat ve Kültür</button>
+<button class="btn rounded-pill px-3" data-filter="Müzik ve Sahne Sanatları" aria-pressed="false">Müzik ve Sahne Sanatları</button>
     </div>
+    <select class="form-select rounded-pill" style="max-width:380px" id="faculty" aria-label="Fakülte"><option value="">Tüm fakülteler</option></select>
     <div class="input-group" style="max-width:380px">
         <span class="input-group-text bg-white rounded-start-pill ps-3"><i class="fa-solid fa-search text-primary"></i></span>
         <input id="clubSearch" type="search" class="form-control rounded-end-pill py-2" placeholder="Kulüp, etkinlik veya hesap ara" aria-label="Kulüplerde ara" />
     </div>
 </div>
-<p id="clubCount" role="status" class="small text-secondary">@clubs.Length kulüp</p>
+<button class="btn btn-link btn-sm float-end" id="clearClubs">Filtreleri temizle</button><p id="clubCount" role="status" class="small text-secondary">Kulüpler</p>
 }
-<div class="row g-4 mb-5">
+<div class="row g-4 mb-5" id="clubGrid">
 @foreach(var c in clubs.Take(Model ? clubs.Length : 3)){
     <div class="col-12 col-md-6 col-lg-4" data-club="@c.Category">
         <article class="club-box bg-white p-4 h-100 d-flex flex-column">
