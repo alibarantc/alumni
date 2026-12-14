@@ -31,6 +31,13 @@ public class AlumniController : Controller
         return View(alumni);
     }
 
+    public IActionResult Portrait(int id)
+    {
+        var profile = Konekto.API.Controllers.Portrait.All.FirstOrDefault(p => p.Id == id);
+        if (profile == null) return NotFound();
+        return View(profile);
+    }
+
     // GET: /Alumni/Details/5
     public async Task<IActionResult> Details(int id)
     {
