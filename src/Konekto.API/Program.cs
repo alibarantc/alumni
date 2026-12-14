@@ -124,6 +124,7 @@ using (var scope = app.Services.CreateScope())
         }
         await Konekto.API.Controllers.LeagueController.Initialize(context);
         await Konekto.API.Controllers.EventsController.Initialize(context);
+        await Konekto.API.Controllers.AcademyController.Initialize(context);
     }
     catch (Exception ex)
     {
