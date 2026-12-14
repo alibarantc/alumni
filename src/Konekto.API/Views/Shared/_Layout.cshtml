@@ -325,7 +325,7 @@
 <body>
     <!-- Top Sticky Header -->
     <header class="sticky-top">
-        <nav class="navbar navbar-expand-xl navbar-custom">
+        <nav class="navbar navbar-expand-xxl navbar-custom">
             <div class="container-fluid px-xl-4">
                 <a class="navbar-brand" asp-controller="Home" asp-action="Index">
                     <img src="~/images/konekto-ko.svg" asp-append-version="true" width="42" height="42" class="rounded-circle flex-shrink-0" alt="" />
@@ -361,6 +361,11 @@
 <li class="nav-item">
                             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "League" ? "active" : "")" asp-controller="League" asp-action="Index">
                                 <i class="fa-solid fa-trophy text-muted"></i> Kampüs Ligi
+                            </a>
+                        </li>
+<li class="nav-item">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Events" ? "active" : "")" asp-controller="Events" asp-action="Index">
+                                <i class="fa-solid fa-calendar-days text-muted"></i> Etkinlikler
                             </a>
                         </li>
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
@@ -517,6 +522,7 @@
                         <li><a asp-controller="Alumni" asp-action="Index">Mezun Rehberi</a></li>
                         <li><a asp-controller="Clubs" asp-action="Index">Kulüpler</a></li>
 <li><a asp-controller="League" asp-action="Index">Kampüs Ligi</a></li>
+<li><a asp-controller="Events" asp-action="Index">Etkinlikler</a></li>
                         <li><a asp-controller="Home" asp-action="About">Hakkında</a></li>
                     </ul>
                 </div>
