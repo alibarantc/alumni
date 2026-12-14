@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Konekto Mezun Portalı</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/konekto-ko.svg" asp-append-version="true" />
 
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -92,18 +93,7 @@
             text-decoration: none;
         }
 
-        .brand-icon-box {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #006046 0%, #0c7458 100%);
-            color: #ffffff;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1rem;
-            box-shadow: 0 4px 10px rgba(0, 83, 61, 0.3);
-        }
+
 
         .nav-link {
             font-weight: 600;
@@ -306,7 +296,7 @@
         .navbar-custom .nav-link i,.navbar-custom .btn-outline-secondary i {color:var(--gold)!important}
         .navbar-custom .nav-link:is(:hover,:focus-visible,.active) {background:#ffffff1c;color:#ffe098!important}
         .navbar-custom .navbar-brand .badge {background:#ffffff1c!important;color:#ffe098!important}
-        .navbar-custom .brand-icon-box {background:var(--gold);color:var(--pine);box-shadow:none}
+
         .navbar-custom :is(.btn-outline-konekto,.btn-outline-secondary) {background:transparent;border:1px solid #ffffff80;color:white!important}
         .navbar-custom :is(.btn-outline-konekto,.btn-outline-secondary):hover {background:#ffffff20;color:white!important}
         .btn.btn-konekto,.btn.btn-primary,.btn.btn-warning {
@@ -333,9 +323,7 @@
         <nav class="navbar navbar-expand-lg navbar-custom">
             <div class="container">
                 <a class="navbar-brand" asp-controller="Home" asp-action="Index">
-                    <span class="brand-icon-box">
-                        <i class="fa-solid fa-graduation-cap"></i>
-                    </span>
+                    <img src="~/images/konekto-ko.svg" asp-append-version="true" width="42" height="42" class="rounded-circle flex-shrink-0" alt="" />
                     <span>Konekto</span>
                     <span class="badge bg-primary-subtle text-primary fw-bold ms-1" style="font-size: 0.68rem; border-radius: 6px; padding: 2px 7px;">v2.0</span>
                 </a>
@@ -494,9 +482,7 @@
                 <!-- Col 1: Brand Info -->
                 <div class="col-lg-4 col-md-6">
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <span class="brand-icon-box" style="width: 32px; height: 32px; font-size: 0.9rem;">
-                            <i class="fa-solid fa-graduation-cap"></i>
-                        </span>
+                        <img src="~/images/konekto-ko.svg" asp-append-version="true" width="36" height="36" class="rounded-circle flex-shrink-0" alt="" />
                         <span class="fw-bold text-dark fs-5">Konekto</span>
                     </div>
                     <p class="text-muted small mb-3 leading-relaxed">
