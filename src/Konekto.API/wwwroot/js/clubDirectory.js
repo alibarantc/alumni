@@ -5,10 +5,11 @@ const filters=[...document.querySelectorAll('[data-filter]')];
 const normalize=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
 const title=s=>s.split(' ').map(w=>w.length<4||w.includes('(')||w!==w.toLocaleUpperCase('tr')?w:w[0]+w.slice(1).toLocaleLowerCase('tr')).join(' ');
 for(const f of [...new Set(clubs.map(c=>c[2]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'))) faculty.add(new Option(title(f),f));
-const icons=['basketball','laptop-code','briefcase','masks-theater','palette','hand-holding-heart'];
+const icons=['basketball','laptop-code','briefcase','hand-holding-heart','palette','music'];
 const categories=filters.slice(1).map(b=>b.dataset.filter);
+const template=grid.firstElementChild.cloneNode(true);
 const cards=clubs.map(([id,name,unit,category],i)=>{
-    const card=grid.children[i]||grid.firstElementChild.cloneNode(true);
+    const card=grid.children[i]||template.cloneNode(true);
     const body=card.querySelector('article');
     if(i>=3){
         body.querySelector('h2').textContent=title(name);
