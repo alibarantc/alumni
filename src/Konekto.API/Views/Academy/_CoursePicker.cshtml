@@ -1,0 +1,94 @@
+@{
+    var programs=(Konekto.API.Controllers.AcademyController.Curriculum[])ViewBag.Programs;
+    var selected=ViewBag.CurrentProgram as Konekto.API.Controllers.AcademyController.Curriculum;
+    var tr=System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var faculties=programs.Select(p=>p.Faculty).Distinct().OrderBy(x=>x,StringComparer.Create(tr,true)).ToList();
+    var courses=selected?.Courses??Array.Empty<string[]>();
+    var signed=User.Identity?.IsAuthenticated==true;
+}
+<style>[data-course]:has(input:checked){background:#fff2c6}[data-course]:hover{background:#edf7ef}[data-course][hidden]{display:none!important}</style>
+<section class="ac-card mb-4" id="dersler" style="scroll-margin-top:110px">
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+<h3 class="h5 fw-bold mb-0">Dersini bul</h3>
+<span class="ac-pill">İÜ EBS · 2026–2027</span>
+</div>
+<p class="small text-secondary my-3">@faculties.Count akademik birim · @programs.Length ön lisans ve lisans programı · @programs.Sum(p=>p.Courses.Length).ToString("N0",tr) program-ders eşleşmesi</p>
+<form method="get" action="/Academy#dersler" class="row g-3 align-items-end" id="chooseProgram">
+<input type="hidden" name="tab" value="reviews"/>
+<label class="col-lg-5">Fakülte / yüksekokul
+<select class="form-select" id="facultySelect">
+<option value="">Tüm birimler</option>
+@foreach(var f in faculties){<option value="@f" selected="@(selected?.Faculty==f)">@f</option>}
+</select></label>
+<label class="col-lg-7">Bölüm ve öğretim türü
+<select class="form-select" id="programSelect" name="programId" required>
+<option value="">Program seç</option>
+@foreach(var p in programs){
+<option value="@p.Id" data-unit="@p.Faculty" selected="@(p.Id==selected?.Id)">@p.Major · @(p.Courses.Length==0?"Ders listesi yok":p.Courses.Length+" ders")</option>
+}
+</select></label>
+<noscript><button class="btn btn-konekto">Dersleri getir</button></noscript>
+</form>
+@if(selected!=null){
+    <div id="currentCourses">
+    <div class="mt-4 mb-2 fw-bold">@selected.Major</div>
+    <a class="small" href="@("https://ebs.istanbul.edu.tr/home/dersprogram/?id="+selected.Id+"&birim="+Uri.EscapeDataString(selected.Slug)+"&yil=2026")" target="_blank" rel="noopener">İÜ müfredatını incele ↗</a>
+    @if(courses.Length==0){
+        <p class="mt-3 mb-0">Bu programın 2026–2027 müfredatında ders listesi bulunamadı. Öğretim türünü kontrol et.</p>
+    }else{
+        <div class="row g-2 my-2">
+        <div class="col-md-8"><input class="form-control" id="courseSearch" type="search" placeholder="Ders adı veya kodu ara" aria-label="Ders adı veya kodu ara"/></div>
+        <div class="col-md-4"><select class="form-select" id="termFilter" aria-label="Dönem"><option value="">Tüm dönemler</option>
+        @foreach(var term in courses.SelectMany(x=>x[1].Split(", ")).Distinct().OrderBy(x=>x)){<option>@term</option>}
+        </select></div></div>
+        <div id="courseCount" class="small text-muted mb-2" role="status">@courses.Length ders</div>
+        <div style="max-height:385px;overflow:auto" class="border rounded-3">
+        @foreach(var item in courses){
+            <label class="p-3 border-bottom" data-course data-term="@item[1]" style="cursor:pointer">
+            <input type="radio" class="form-check-input me-2 mt-0" name="subject" value="@item[0]" form="reviewForm" required/>
+            @item[0]<span class="d-block small text-secondary mt-1 ms-4">@item[1]</span>
+            </label>
+        }
+        </div>
+        <div class="mt-3 small fw-bold" id="courseChoice" role="status">Puanlamak için listeden bir ders seç.</div>
+        @if(!signed){
+            <a id="rateLogin" class="btn btn-konekto rounded-pill mt-3" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Index","Academy",new {tab="reviews",programId=selected.Id})">Değerlendirmek için giriş yap →</a>
+        }
+    }
+    </div>
+}else{
+    <p class="mt-3 mb-0 small">Programını seçerek dersleri, kodlarını ve dönemlerini görebilirsin. <a href="https://ebs.istanbul.edu.tr/home/lisans" target="_blank" rel="noopener">İÜ Eğitim Bilgi Sistemi ↗</a></p>
+}
+</section>
+<script>
+(()=>{
+ const unit=document.getElementById('facultySelect'),program=document.getElementById('programSelect'),all=[...program.options];
+ function filter(){program.replaceChildren(...all.filter(o=>!o.value||!unit.value||o.dataset.unit===unit.value))}
+ const initial=program.value;filter();program.value=initial;
+ unit.onchange=()=>{
+    filter();program.value='';
+    for(const el of document.querySelectorAll('#currentCourses,#ratingPanel'))el.hidden=true;
+ };
+ program.onchange=()=>{if(program.value)program.form.requestSubmit()};
+ const search=document.querySelector('#courseSearch');if(!search)return;
+ const norm=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
+ const term=document.querySelector('#termFilter'), rows=[...document.querySelectorAll('[data-course]')];
+ function find(){
+    const parts=norm(search.value.trim()).split(/\s+/);let count=0;
+    for(const r of rows){r.hidden=!!((term.value&&!r.dataset.term.split(', ').includes(term.value))||!parts.every(w=>norm(r.textContent).includes(w)));if(!r.hidden)count++}
+    document.querySelector('#courseCount').textContent=count?count+' ders':'Eşleşen ders bulunamadı.';
+ }
+ search.oninput=term.onchange=find;
+ const login=document.querySelector('#rateLogin');
+ for(const [i,row] of rows.entries()){
+    const radio=row.querySelector('input');
+    function choose(){
+        document.querySelector('#courseChoice').textContent='Seçilen ders · '+radio.value;
+        const panel=document.querySelector('#ratingPanel');if(panel)panel.open=true;
+        if(login){const u=new URL(login.href), target=new URL(u.searchParams.get('returnUrl'),location.origin);target.searchParams.set('course',radio.value);u.searchParams.set('returnUrl',target.pathname+target.search+'#dersler');login.href=u.href}
+    }
+    radio.onchange=choose;
+    if(new URLSearchParams(location.search).get('course')===radio.value){radio.checked=true;choose()}
+ }
+})();
+</script>
