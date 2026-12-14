@@ -315,13 +315,18 @@
         .card-custom,.alumni-card,.announcement-card {background-color:white}
         a:focus-visible,button:focus-visible {outline:3px solid #bb8a16;outline-offset:3px}
         @@media (prefers-reduced-motion:reduce){*,*::before,*::after {transition:none!important;animation:none!important}}
+        .navbar-custom .nav-link {white-space:nowrap}
+        @@media(min-width:1200px) and (max-width:1399px){
+            .navbar-custom .nav-link {padding-inline:.52rem!important;font-size:.85rem}
+            .navbar-custom a[href="/swagger"] {display:none!important}
+        }
     </style>
 </head>
 <body>
     <!-- Top Sticky Header -->
     <header class="sticky-top">
-        <nav class="navbar navbar-expand-lg navbar-custom">
-            <div class="container">
+        <nav class="navbar navbar-expand-xl navbar-custom">
+            <div class="container-fluid px-xl-4">
                 <a class="navbar-brand" asp-controller="Home" asp-action="Index">
                     <img src="~/images/konekto-ko.svg" asp-append-version="true" width="42" height="42" class="rounded-circle flex-shrink-0" alt="" />
                     <span>Konekto</span>
@@ -347,6 +352,11 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Alumni" asp-action="Index">
                                 <i class="fa-solid fa-users text-muted"></i> Mezun Rehberi
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Clubs" ? "active" : "")" asp-controller="Clubs" asp-action="Index">
+                                <i class="fa-solid fa-people-group text-muted"></i> Kulüpler
                             </a>
                         </li>
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
@@ -501,6 +511,7 @@
                         <li><a asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
                         <li><a asp-controller="Announcements" asp-action="Index">Tüm Duyurular</a></li>
                         <li><a asp-controller="Alumni" asp-action="Index">Mezun Rehberi</a></li>
+                        <li><a asp-controller="Clubs" asp-action="Index">Kulüpler</a></li>
                         <li><a asp-controller="Home" asp-action="About">Hakkında</a></li>
                     </ul>
                 </div>
