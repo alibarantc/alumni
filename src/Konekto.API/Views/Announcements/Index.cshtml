@@ -1,3 +1,4 @@
+@using Konekto.API.Controllers
 @model IEnumerable<Announcement>
 @{
     ViewData["Title"] = "Duyurular & Etkinlikler";
@@ -82,15 +83,10 @@
                 <span class="text-muted small fw-medium">@totalCount Duyuru Listeleniyor</span>
             </div>
             <h1 class="h2 fw-bold text-dark mb-1" style="letter-spacing: -0.02em;">Üniversite & Mezun Duyuruları</h1>
-            <p class="text-muted small mb-0">Rektörlük, mezunlar derneği, kariyer merkezi ve kulüplerin resmi duyuruları.</p>
+            <p class="text-muted small mb-0">İstanbul Üniversitesi İktisat Fakültesinden duyurular ve Konekto hatırlatmaları.</p>
         </div>
         <div>
-            @if (User.Identity != null && User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("Alumni")))
-            {
-                <a asp-action="Create" class="btn btn-konekto rounded-pill px-4 py-2">
-                    <i class="fa-solid fa-plus me-1"></i> Yeni Duyuru Ekle
-                </a>
-            }
+
         </div>
     </div>
 </div>
@@ -132,12 +128,7 @@
                     <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
                         <i class="fa-solid fa-border-all me-1"></i> Tümünü Göster
                     </a>
-                    @if (User.Identity != null && User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("Alumni")))
-                    {
-                        <a asp-action="Create" class="btn btn-konekto rounded-pill px-4">
-                            <i class="fa-solid fa-plus me-1"></i> İlk Duyuruyu Yayınla
-                        </a>
-                    }
+
                 </div>
             </div>
         </div>
@@ -154,14 +145,20 @@
             };
 
             <div class="col-md-6 col-lg-4">
-                <div class="announcement-card">
-                    <!-- Üst Meta: Kategori & Tarih -->
+                <div class="announcement-card position-relative">
+                    @if (item.Id < 0)
+                    {
+                        var symbol = item.Id switch { -1 => "calendar-check", -2 => "graduation-cap", -3 => "scale-balanced", -4 => "building-columns", _ => "briefcase" };
+                        <div class="rounded-3 mb-3 p-3 @(item.Id == -1 ? "bg-primary text-white" : "bg-primary-subtle text-primary")">
+                            <i class="fa-solid fa-@symbol fa-2x" aria-hidden="true"></i>
+                        </div>
+                    }
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <span class="badge @badgeClass fw-bold px-3 py-1 rounded-pill" style="font-size: 0.75rem;">
                             @item.Category
                         </span>
                         <small class="text-muted">
-                            <i class="fa-regular fa-calendar me-1"></i> @item.CreatedAt.ToString("dd MMM yyyy")
+                            <i class="fa-regular fa-calendar me-1"></i> @item.CreatedAt.ToString("d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))
                         </small>
                     </div>
 
@@ -178,10 +175,10 @@
                             <span class="fw-medium text-truncate" style="max-width: 140px;">@item.Author</span>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-konekto rounded-pill px-3">
+                            <a href="@(FacultyFeed.Link(item.Id) ?? Url.Action("Details", "Announcements", new { id = item.Id }))" aria-label="@item.Title" class="@(item.Id < 0 ? "stretched-link" : "") btn btn-sm btn-outline-konekto rounded-pill px-3">
                                 Detay <i class="fa-solid fa-chevron-right ms-1" style="font-size: 0.7rem;"></i>
                             </a>
-                            @if (User.Identity != null && User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("Alumni")))
+                            @if (item.Id > 0 && User.Identity != null && User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("Alumni")))
                             {
                                 <a asp-action="Delete" asp-route-id="@item.Id" 
                                    onclick="return confirm('Bu duyuruyu silmek istediğinize emin misiniz?');" 
