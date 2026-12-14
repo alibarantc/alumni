@@ -2,7 +2,8 @@
 @{
     ViewData["Title"] = "Mezun Rehberi";
     var search = ViewBag.SearchTerm as string;
-    var totalAlumni = Model.Count();
+    var profiles = Konekto.API.Controllers.Portrait.Search(search);
+    var totalAlumni = Model.Count() + profiles.Length;
 }
 
 <style>
@@ -81,7 +82,7 @@
                 <span class="text-muted small fw-medium">@totalAlumni Mezun Listeleniyor</span>
             </div>
             <h1 class="h2 fw-bold text-dark mb-1" style="letter-spacing: -0.02em;">Üniversite Mezun Rehberi</h1>
-            <p class="text-muted small mb-0">Mezunlarımızın kariyer yolculuklarını keşfedin, iletişime geçin ve profesyonel ağınızı genişletin.</p>
+            <p class="text-muted small mb-0">İstanbul Üniversitesi mezunlarını ad, bölüm veya mesleğe göre keşfedin.</p>
         </div>
     </div>
 </div>
@@ -111,9 +112,20 @@
     </form>
 </div>
 
-<!-- 3. MEZUN KARTLARI GRİDİ -->
+@if (profiles.Length > 0)
+{
+    <h2 class="h3 fw-bold mb-2">İz Bırakan Mezunlarımız</h2>
+    <p class="text-secondary small mb-4">Bu biyografiler kamuya açık kaynaklardan derlenmiştir. Kişilerin platformda üyeliği olduğunu göstermez.</p>
+    <div class="row g-4 mb-5">
+        @foreach (var person in profiles)
+        {
+            <div class="col-md-6 col-lg-4"><partial name="_Portrait" model="person" /></div>
+        }
+    </div>
+}
+@if (Model.Any()) { <h2 class="h3 fw-bold mb-4">Mezun Ağı</h2> }
 <div class="row g-4">
-    @if (!Model.Any())
+    @if (!Model.Any() && profiles.Length == 0)
     {
         <div class="col-12">
             <div class="card p-5 text-center bg-white border rounded-4 shadow-sm">
