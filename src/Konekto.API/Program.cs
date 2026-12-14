@@ -14,6 +14,7 @@ using Konekto.API.Middlewares;
 using Konekto.API.Services;
 using ApplicationEntity = Konekto.Domain.Entities.Application;
 
+Console.WriteLine("Starting Konekto API");
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -107,7 +108,9 @@ using (var scope = app.Services.CreateScope())
         if (useTidb)
         {
             // Initialize an empty TiDB database without SQL Server migrations or demo credentials.
+            Console.WriteLine("Checking TiDB schema");
             await context.Database.EnsureCreatedAsync();
+            Console.WriteLine("TiDB schema ready");
             if (!await context.Companies.AnyAsync())
             {
                 context.Companies.AddRange(CompanyFactory.GetPredefinedCompanies());
@@ -752,8 +755,9 @@ app.MapDelete("/api/announcements/{id}", async (int id, IAnnouncementRepository 
 // ========================================================
 
 // POST /api/seed -> Trigger database seeding
-app.MapPost("/api/seed", async (KonektoDbContext db) =>
+app.MapPost("/api/seed", async Task<IResult> (KonektoDbContext db, HttpContext http) =>
 {
+    if (useTidb && !http.User.IsInRole("Admin")) return Results.StatusCode(403);
     try
     {
         await DatabaseSeeder.SeedAsync(db);
