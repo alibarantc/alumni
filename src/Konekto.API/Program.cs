@@ -123,6 +123,7 @@ using (var scope = app.Services.CreateScope())
             await DatabaseSeeder.SeedAsync(context);
         }
         await Konekto.API.Controllers.LeagueController.Initialize(context);
+        await Konekto.API.Controllers.EventsController.Initialize(context);
     }
     catch (Exception ex)
     {
