@@ -57,7 +57,8 @@
 
                 <div class="mb-3">
                     <label asp-for="Email" class="form-label fw-semibold small text-dark">E-Posta Adresi <span class="text-danger">*</span></label>
-                    <input asp-for="Email" class="form-control rounded-3" placeholder="ornek@alumni.edu.tr" required />
+                    <input asp-for="Email" class="form-control rounded-3" type="email" placeholder="ornek@@gmail.com" required aria-describedby="studentEmailHint" data-student-pattern="@Konekto.API.Controllers.StudentEmail.Pattern" />
+                    <div id="studentEmailHint" class="form-text text-primary" hidden>@Konekto.API.Controllers.StudentEmail.Message</div>
                     <span asp-validation-for="Email" class="text-danger small"></span>
                 </div>
 
@@ -80,7 +81,7 @@
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-check-label d-block">
-                            <input type="radio" asp-for="Role" value="Alumni" class="d-none" id="roleAlumni" checked />
+                            <input type="radio" asp-for="Role" value="Alumni" class="d-none" id="roleAlumni" checked="@(Model.Role != "Student")" />
                             <div class="role-select-box text-center" id="boxAlumni">
                                 <i class="fa-solid fa-user-graduate fs-4 text-primary mb-2"></i>
                                 <div class="fw-bold text-dark small">Mezun (Alumni)</div>
@@ -93,7 +94,7 @@
                             <input type="radio" asp-for="Role" value="Student" class="d-none" id="roleStudent" />
                             <div class="role-select-box text-center" id="boxStudent">
                                 <i class="fa-solid fa-book-open-reader fs-4 text-success mb-2"></i>
-                                <div class="fw-bold text-dark small">Öğrenci (Student)</div>
+                                <div class="fw-bold text-dark small">Aktif Öğrenci</div>
                                 <small class="text-muted" style="font-size: 0.75rem;">Halen lisans / önlisans öğrencisi</small>
                             </div>
                         </label>
@@ -149,7 +150,24 @@
         const boxAlumni = document.getElementById('boxAlumni');
         const boxStudent = document.getElementById('boxStudent');
 
+        const emailField = document.getElementById('Email');
+        const emailHint = document.getElementById('studentEmailHint');
+        const studentEmail = new RegExp(emailField.dataset.studentPattern, 'i');
+        function validateEmail() {
+            const value = emailField.value.trim();
+            const invalid = radioStudent.checked && value && (value.length > 254 || !studentEmail.test(value));
+            emailField.setCustomValidity(invalid ? emailHint.textContent : '');
+            emailHint.classList.toggle('text-danger', Boolean(invalid));
+            emailHint.classList.toggle('text-primary', !invalid);
+        }
+        emailField.addEventListener('input', validateEmail);
         function updateRoleSelection() {
+            emailHint.hidden = !radioStudent.checked;
+            emailField.placeholder = radioStudent.checked ? 'ad.soyad@@ogr.iu.edu.tr' : 'ornek@@gmail.com';
+            const previousError = document.querySelector('[data-valmsg-for="Email"]');
+            if (previousError && previousError.textContent.trim() === emailHint.textContent.trim())
+                previousError.hidden = !radioStudent.checked;
+            validateEmail();
             if (radioAlumni.checked) {
                 boxAlumni.classList.add('selected');
                 boxStudent.classList.remove('selected');
