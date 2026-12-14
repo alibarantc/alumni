@@ -171,7 +171,7 @@ app.MapGet("/sum/{number1}/{number2}", (int number1, int number2) => number1 + n
 
 // Whiteboard Tasks:
 // 1. GET /api/health -> JSON
-app.MapGet("/api/health", async Task<IResult> (KonektoDbContext db, CancellationToken ct) =>
+app.MapMethods("/api/health", new[] { HttpMethods.Get, HttpMethods.Head }, async Task<IResult> (KonektoDbContext db, CancellationToken ct) =>
 {
     try
     {
