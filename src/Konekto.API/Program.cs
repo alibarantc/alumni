@@ -122,6 +122,7 @@ using (var scope = app.Services.CreateScope())
             await context.Database.MigrateAsync();
             await DatabaseSeeder.SeedAsync(context);
         }
+        await Konekto.API.Controllers.LeagueController.Initialize(context);
     }
     catch (Exception ex)
     {
