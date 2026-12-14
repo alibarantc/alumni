@@ -316,8 +316,8 @@
         a:focus-visible,button:focus-visible {outline:3px solid #bb8a16;outline-offset:3px}
         @@media (prefers-reduced-motion:reduce){*,*::before,*::after {transition:none!important;animation:none!important}}
         .navbar-custom .nav-link {white-space:nowrap}
-        @@media(min-width:1200px) and (max-width:1530px){
-            .navbar-custom .nav-link {padding-inline:.52rem!important;font-size:.85rem}
+        @@media(min-width:1200px) and (max-width:1750px){
+            .navbar-custom .nav-link {padding-inline:.33rem!important;font-size:.85rem}
             .navbar-custom a[href="/swagger"] {display:none!important}
         }
     </style>
@@ -366,6 +366,11 @@
 <li class="nav-item">
                             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Events" ? "active" : "")" asp-controller="Events" asp-action="Index">
                                 <i class="fa-solid fa-calendar-days text-muted"></i> Etkinlikler
+                            </a>
+                        </li>
+<li class="nav-item">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Academy" ? "active" : "")" asp-controller="Academy" asp-action="Index">
+                                <i class="fa-solid fa-book-open text-muted"></i> Akademi
                             </a>
                         </li>
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
@@ -523,6 +528,7 @@
                         <li><a asp-controller="Clubs" asp-action="Index">Kulüpler</a></li>
 <li><a asp-controller="League" asp-action="Index">Kampüs Ligi</a></li>
 <li><a asp-controller="Events" asp-action="Index">Etkinlikler</a></li>
+<li><a asp-controller="Academy" asp-action="Index">Akademi</a></li>
                         <li><a asp-controller="Home" asp-action="About">Hakkında</a></li>
                     </ul>
                 </div>
