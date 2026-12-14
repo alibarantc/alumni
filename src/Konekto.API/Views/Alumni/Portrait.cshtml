@@ -1,0 +1,21 @@
+@model Konekto.API.Controllers.Portrait
+@{ ViewData["Title"] = Model.Name; }
+<article class="mx-auto py-4" style="max-width:800px">
+    <a asp-action="Index" class="text-decoration-none fw-semibold"><i class="fa-solid fa-arrow-left me-2"></i>Mezun Rehberi</a>
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mt-4">
+        <header class="p-4 p-md-5 text-white" style="background:linear-gradient(115deg,#102953,#215798)">
+            <p class="small mb-3">İstanbul Üniversitesi · İz Bırakan Mezunlarımız</p>
+            <h1 class="fw-bold text-white">@Model.Name</h1>
+            <p class="fs-5 mb-0">@Model.Role</p>
+        </header>
+        <div class="p-4 p-md-5">
+            <p class="text-secondary mb-4"><i class="fa-solid fa-graduation-cap me-2"></i>@Model.Department @(Model.Year.Length > 0 ? " · " + Model.Year : "")</p>
+            <h2 class="h4 fw-bold">@Model.Highlight</h2>
+            <p class="lh-lg">@Model.Bio</p>
+            <footer class="border-top pt-3 mt-4 d-flex flex-wrap justify-content-between gap-2 small">
+                <span class="text-secondary">Konekto · Mezun biyografisi</span>
+                <a href="@Model.Source" target="_blank" rel="noopener noreferrer">Kaynağı incele <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
+            </footer>
+        </div>
+    </div>
+</article>
