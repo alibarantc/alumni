@@ -368,12 +368,7 @@
                                 _ => "bg-primary-subtle text-primary"
                             };
 
-                            @if (User.IsInRole("Admin") || User.IsInRole("Alumni"))
-                            {
-                                <a asp-controller="Announcements" asp-action="Create" class="btn btn-sm btn-konekto rounded-pill px-3 py-2">
-                                    <i class="fa-solid fa-plus me-1"></i> Duyuru Yayınla
-                                </a>
-                            }
+
 
                             <div class="dropdown">
                                 <button class="btn btn-sm btn-light border dropdown-toggle rounded-pill px-3 py-2 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
