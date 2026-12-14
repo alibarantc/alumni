@@ -139,6 +139,16 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
+        model.Role = string.IsNullOrWhiteSpace(model.Role) ? "Alumni" : model.Role.Trim();
+        if (model.Role != "Student" && model.Role != "Alumni")
+            ModelState.AddModelError(nameof(model.Role), "Geçerli bir hesap türü seçin.");
+        if (model.Role == "Student")
+        {
+            model.Email = (model.Email ?? "").Trim().ToLowerInvariant();
+            if (!StudentEmail.IsValid(model.Email))
+                ModelState.AddModelError(nameof(model.Email), StudentEmail.Message);
+        }
+
         if (!ModelState.IsValid)
         {
             try { ViewBag.Departments = await _db.Departments.OrderBy(d => d.Name).ToListAsync(); } catch { }
