@@ -348,6 +348,22 @@
     </div>
 </div>
 
+<section id="kulupler" class="mb-5" aria-labelledby="clubs-title">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <span class="badge bg-primary-subtle text-primary fw-bold px-3 py-2 rounded-pill mb-2">
+                <i class="fa-solid fa-people-group me-1" aria-hidden="true"></i> Kampüs Yaşamı
+            </span>
+            <h2 id="clubs-title" class="section-title mb-1">Öğrenci Kulüpleri</h2>
+            <p class="text-muted small mb-0">Spor, teknoloji ve ekonomi alanlarında etkinlikler düzenleyen kulüplerle tanış.</p>
+        </div>
+        <a asp-controller="Clubs" asp-action="Index" class="btn btn-outline-konekto btn-sm rounded-pill px-3">
+            Tüm Kulüpleri Gör <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i>
+        </a>
+    </div>
+    @await Html.PartialAsync("_ClubCards", false)
+</section>
+
 <!-- 5. ÖNE ÇIKAN MEZUNLAR SPOTLIGHT -->
 <div class="mb-5">
     <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
