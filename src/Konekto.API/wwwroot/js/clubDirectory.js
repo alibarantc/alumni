@@ -29,6 +29,11 @@ const cards=clubs.map(([id,name,unit,category],i)=>{
     link.textContent='İÜ kulüp profili ↗';
     link.setAttribute('aria-label',name+' · '+unit+' · İÜ kulüp profili');
     body.append(link);
+    const add=document.createElement('a');
+    add.className='text-center mt-3 small fw-bold';
+    add.href='/Events/Create?club='+encodeURIComponent(id);
+    add.textContent='+ Etkinlik ekle';
+    body.append(add);
     card.dataset.club=category;
     return {card,unit,category,key:normalize([name,unit,category,body.innerText||body.textContent].join(' '))};
 });
