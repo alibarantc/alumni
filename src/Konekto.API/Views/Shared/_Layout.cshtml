@@ -18,24 +18,24 @@
 
     <style>
         :root {
-            --color-primary: #4F46E5;
-            --color-primary-hover: #4338CA;
-            --color-primary-light: #EEF2FF;
-            --color-primary-glow: rgba(79, 70, 229, 0.25);
+            --color-primary: #006046;
+            --color-primary-hover: #004934;
+            --color-primary-light: #e7f3eb;
+            --color-primary-glow: rgba(0, 83, 61, 0.25);
 
-            --color-accent-blue: #3B82F6;
-            --color-accent-purple: #8B5CF6;
+            --color-accent-blue: #13745c;
+            --color-accent-purple: #956810;
 
-            --color-bg-canvas: #F8FAFC;
+            --color-bg-canvas: #f9f8f2;
             --color-bg-surface: #FFFFFF;
-            --color-bg-subtle: #F1F5F9;
+            --color-bg-subtle: #f0f4ee;
 
-            --color-border-subtle: #E2E8F0;
-            --color-border-hover: #CBD5E1;
+            --color-border-subtle: #dce5dc;
+            --color-border-hover: #bdd2c6;
 
-            --color-text-heading: #0F172A;
-            --color-text-body: #334155;
-            --color-text-muted: #64748B;
+            --color-text-heading: #102e25;
+            --color-text-body: #30483f;
+            --color-text-muted: #556961;
 
             --color-success: #10B981;
             --color-success-bg: #ECFDF5;
@@ -54,8 +54,8 @@
 
             --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
             --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-            --shadow-elevated: 0 14px 28px -6px rgba(15, 23, 42, 0.08), 0 6px 12px -4px rgba(15, 23, 42, 0.04);
-            --shadow-glow: 0 10px 25px -5px rgba(79, 70, 229, 0.35);
+            --shadow-elevated: 0 14px 28px -6px rgba(9, 55, 42, 0.08), 0 6px 12px -4px rgba(9, 55, 42, 0.04);
+            --shadow-glow: 0 10px 25px -5px rgba(0, 83, 61, 0.35);
         }
 
         body {
@@ -77,7 +77,7 @@
             -webkit-backdrop-filter: blur(12px);
             border-bottom: 1px solid rgba(226, 232, 240, 0.85);
             transition: all 0.25s ease;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 1px 3px rgba(9, 55, 42, 0.04);
             padding: 0.75rem 0;
         }
 
@@ -96,13 +96,13 @@
             width: 36px;
             height: 36px;
             border-radius: 10px;
-            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            background: linear-gradient(135deg, #006046 0%, #0c7458 100%);
             color: #ffffff;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-size: 1rem;
-            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+            box-shadow: 0 4px 10px rgba(0, 83, 61, 0.3);
         }
 
         .nav-link {
@@ -131,14 +131,14 @@
 
         /* Buttons */
         .btn-konekto {
-            background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+            background: linear-gradient(135deg, #006046 0%, #004934 100%);
             color: #ffffff !important;
             font-weight: 600;
             font-size: 0.885rem;
             border-radius: 10px;
             padding: 8px 18px;
             border: 1px solid rgba(255, 255, 255, 0.15);
-            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+            box-shadow: 0 2px 6px rgba(0, 83, 61, 0.25);
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             text-decoration: none;
             display: inline-flex;
@@ -147,7 +147,7 @@
         }
 
         .btn-konekto:hover {
-            background: linear-gradient(135deg, #4338CA 0%, #3730A3 100%);
+            background: linear-gradient(135deg, #004934 0%, #003b2c 100%);
             box-shadow: var(--shadow-glow);
             transform: translateY(-2px);
             color: #ffffff !important;
@@ -192,8 +192,8 @@
 
         /* Subtle Badges */
         .badge-subtle-primary {
-            background-color: #EEF2FF;
-            color: #4F46E5;
+            background-color: #e7f3eb;
+            color: #006046;
             font-weight: 600;
             border-radius: var(--radius-full);
             padding: 5px 12px;
@@ -205,7 +205,7 @@
 
         .badge-subtle-success {
             background-color: #ECFDF5;
-            color: #059669;
+            color: #08755a;
             font-weight: 600;
             border-radius: var(--radius-full);
             padding: 5px 12px;
@@ -280,6 +280,51 @@
         .footer a:hover {
             color: var(--color-primary);
         }
+    
+        :root {
+            --gold:#f5c54b;
+            --pine:#003e30;
+            --bs-primary:#006046;
+            --bs-primary-rgb:0,96,70;
+            --bs-primary-bg-subtle:#e6f3ea;
+            --bs-primary-text-emphasis:#003e30;
+            --bs-primary-border-subtle:#b9d7c7;
+            --bs-link-color-rgb:0,96,70;
+            --bs-link-hover-color-rgb:0,60,43;
+            --bs-dark-rgb:16,46,37;
+            --bs-light-rgb:246,248,242;
+            --bs-warning-rgb:245,197,75;
+            --bs-focus-ring-color:rgba(0,96,70,.22);
+        }
+        .navbar-custom {
+            background:var(--pine);
+            border-bottom:3px solid var(--gold);
+            box-shadow:0 3px 16px rgba(0,46,32,.14);
+        }
+        .navbar-custom .navbar-brand,.navbar-custom .nav-link,
+        .navbar-custom .navbar-toggler i {color:#fff !important}
+        .navbar-custom .nav-link i,.navbar-custom .btn-outline-secondary i {color:var(--gold)!important}
+        .navbar-custom .nav-link:is(:hover,:focus-visible,.active) {background:#ffffff1c;color:#ffe098!important}
+        .navbar-custom .navbar-brand .badge {background:#ffffff1c!important;color:#ffe098!important}
+        .navbar-custom .brand-icon-box {background:var(--gold);color:var(--pine);box-shadow:none}
+        .navbar-custom :is(.btn-outline-konekto,.btn-outline-secondary) {background:transparent;border:1px solid #ffffff80;color:white!important}
+        .navbar-custom :is(.btn-outline-konekto,.btn-outline-secondary):hover {background:#ffffff20;color:white!important}
+        .btn.btn-konekto,.btn.btn-primary,.btn.btn-warning {
+            background:var(--gold);border-color:var(--gold);color:#163326!important;
+            box-shadow:0 3px 9px rgba(82,62,6,.12);font-weight:700;
+        }
+        .btn:is(.btn-konekto,.btn-primary,.btn-warning):is(:hover,:focus-visible,:active) {
+            background:#ffda78;border-color:#ffda78;color:#102e25!important;
+        }
+        .btn-outline-primary {--bs-btn-color:var(--color-primary);--bs-btn-border-color:var(--color-primary);
+            --bs-btn-hover-bg:var(--color-primary);--bs-btn-hover-border-color:var(--color-primary);
+            --bs-btn-active-bg:var(--pine);--bs-btn-active-border-color:var(--pine)}
+        .form-control:focus,.form-select:focus {border-color:#09745a;box-shadow:0 0 0 .22rem var(--bs-focus-ring-color)}
+        .form-check-input:checked,.dropdown-item.active,.dropdown-item:active {background-color:var(--color-primary);border-color:var(--color-primary)}
+        .footer {border-top:3px solid #dfbc58}
+        .card-custom,.alumni-card,.announcement-card {background-color:white}
+        a:focus-visible,button:focus-visible {outline:3px solid #bb8a16;outline-offset:3px}
+        @@media (prefers-reduced-motion:reduce){*,*::before,*::after {transition:none!important;animation:none!important}}
     </style>
 </head>
 <body>
