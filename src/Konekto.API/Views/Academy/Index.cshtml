@@ -8,6 +8,7 @@
     var today=DateTime.UtcNow.AddHours(3).Date;
     bool review=tab=="reviews",project=tab=="projects";
     string action=review?"Dersi değerlendir":project?"Proje ilanı ver":"Not paylaş";
+    var currentProgram=ViewBag.CurrentProgram as Konekto.API.Controllers.AcademyController.Curriculum;
     var labels=new[]{"Zorluk","İş yükü","Fayda"};
 }
 <style>
@@ -58,16 +59,21 @@
     <p>@(review?"Dersi zorluk, iş yükü ve fayda açısından puanla. İsimler gösterilmez.":project?"Araştırma fikrini, aradığın becerileri ve başvuru bağlantısını paylaş.":"Fakülte, bölüm, sınıf veya ders adına göre not ara.")</p>
     @if(TempData["AcademyError"] is string err){<div class="alert alert-danger">@err</div>}
     @if(TempData["AcademyOk"] is string ok){<div class="alert alert-success">@ok</div>}
-    @if(User.Identity?.IsAuthenticated==true){
-    <details class="ac-card mb-3"><summary>+ @action</summary>
-    <form asp-action="Publish" method="post" class="row g-3 mt-1">
+    @if(review){<partial name="_CoursePicker" />}
+    @if(User.Identity?.IsAuthenticated==true && (!review || currentProgram?.Courses.Length>0)){
+    <details id="ratingPanel" class="ac-card mb-3"><summary>+ @action</summary>
+    <form id="reviewForm" asp-action="Publish" method="post" class="row g-3 mt-1">
     <input type="hidden" name="tab" value="@tab"/>
+    @if(review){
+        <input type="hidden" name="programId" value="@(currentProgram?.Id)" />
+    }else{
     <label class="col-md-6">Fakülte<input class="form-control" required name="faculty" maxlength="100" list="faculties"/></label>
     <datalist id="faculties">@foreach(var x in Model.Select(x=>x.Faculty).Distinct()){<option value="@x"></option>}</datalist>
     <label class="col-md-6">Bölüm<input class="form-control" required name="major" maxlength="100" list="majors"/></label>
     <datalist id="majors">@foreach(var x in Model.Select(x=>x.Major).Distinct()){<option value="@x"></option>}</datalist>
     <label class="col-md-8">@(project?"Proje başlığı":"Ders adı")<input class="form-control" required name="subject" maxlength="140" list="subjects"/></label>
     <datalist id="subjects">@foreach(var x in Model.Select(x=>x.Subject).Distinct()){<option value="@x"></option>}</datalist>
+    }
     @if(tab=="notes"){<label class="col-md-4">Sınıf<input class="form-control" placeholder="2. sınıf" name="grade" maxlength="30" required/></label>}
     @if(review){
         <div class="small">1 = çok düşük · 5 = çok yüksek. Her ders için bir puanlama yapabilirsin.</div>
@@ -83,9 +89,10 @@
     }
     <div><button class="btn btn-konekto rounded-pill px-4">@action</button></div>
     </form></details>
-    }else{
+    }else if(!review){
     <a class="btn btn-konekto rounded-pill px-4 mb-3" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Index","Academy",new {tab})">@action · Giriş yap →</a>
     }
+    @if(review){<h3 class="h5 fw-bold mt-4">Tüm ders değerlendirmeleri</h3>}
     @if(Model.Count==0){
         <div class="ac-card text-center py-5"><i class="fa-solid fa-@active.Item3 fs-2 mb-3"></i>
         <h3 class="h5 fw-bold">@(project?"Henüz proje ilanı yok":review?"Henüz ders değerlendirmesi yok":"Henüz ders notu yok")</h3>
