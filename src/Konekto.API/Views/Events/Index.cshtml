@@ -1,0 +1,32 @@
+@model List<Konekto.API.Controllers.CampusEvent>
+@{ ViewData["Title"]="Etkinlikler"; var tr=System.Globalization.CultureInfo.GetCultureInfo("tr-TR"); }
+<section class="p-4 p-md-5 rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" style="background:linear-gradient(115deg,#003e30,#12634e);color:white">
+<div><div class="fw-bold small mb-2" style="color:#ffda73">KONEKTO · KAMPÜS TAKVİMİ</div>
+<h1 class="display-6 fw-bold text-white">Etkinlikler</h1>
+<p class="mb-0">Kulüp etkinliklerini ve mezun buluşmalarını keşfet.</p></div>
+<a asp-action="Create" class="btn rounded-pill fw-bold px-4 py-3" style="background:#f5c54b;color:#003e30">+ Etkinlik ekle</a>
+</section>
+@if(TempData["EventNotice"] is string msg){<div role="status" class="alert alert-success">@msg</div>}
+<h2 class="h4 fw-bold">Yaklaşan etkinlikler</h2>
+<p class="small text-muted">Saatler İstanbul saatidir. Paylaşımlar Konekto üyelerine aittir.</p>
+@if(Model.Count==0){
+<div class="bg-white rounded-4 border text-center p-5 mb-5"><i class="fa-regular fa-calendar-days fa-2x text-success mb-3"></i>
+<h3 class="h5 fw-bold">Henüz yaklaşan etkinlik yok</h3>
+<a asp-action="Create" class="fw-bold">İlk etkinliği sen paylaş →</a></div>
+}
+<div class="row g-3 mb-5">
+@foreach(var e in Model){
+    var date=DateTime.ParseExact(e.Starts,"yyyy-MM-ddTHH:mm",System.Globalization.CultureInfo.InvariantCulture);
+    <div class="col-lg-6"><article class="bg-white rounded-4 border p-4 h-100" style="overflow-wrap:anywhere">
+    <time class="fw-bold text-success" datetime="@(e.Starts)+03:00"><i class="fa-regular fa-calendar me-2"></i>@date.ToString("d MMMM yyyy dddd · HH:mm",tr)</time>
+    <h3 class="h4 fw-bold my-3">@e.Title</h3>
+    <p><i class="fa-solid fa-location-dot me-2"></i>@e.Place</p>
+    @if(e.Club.Length>0){<p class="small fw-bold text-muted">İlgili kulüp · @e.Club</p>}
+    <p style="white-space:pre-wrap">@e.Details</p>
+    @if(e.OwnerId==(int)ViewBag.Viewer || User.IsInRole("Admin")){
+        <form method="post" asp-action="Remove" onsubmit="return confirm('Etkinlik yayından kaldırılsın mı?')">
+        <input type="hidden" name="key" value="@e.EventKey"/><button class="btn btn-outline-danger btn-sm">Yayından kaldır</button></form>
+    }
+    </article></div>
+}
+</div>
