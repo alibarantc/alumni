@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: konekto-alumni
+    runtime: docker
+    branch: deploy/render-tidb
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DatabaseProvider
+        value: TiDB
+      - key: TIDB_CONNECTION_STRING
+        sync: false
+      - key: Jwt__SecretKey
+        generateValue: true
