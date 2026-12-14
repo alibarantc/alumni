@@ -1,26 +1,7 @@
 @{ ViewData["Title"] = "Kulüpler"; }
 @await Html.PartialAsync("_ClubCards", true)
-<script>
-(() => {
-    const search = document.getElementById('clubSearch');
-    const filters = [...document.querySelectorAll('[data-filter]')];
-    const cards = [...document.querySelectorAll('[data-club]')];
-    const normalize = value => value.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
-    let category = '';
-    function update(){
-        const query = normalize(search.value.trim());
-        let count = 0;
-        for(const card of cards){
-            card.hidden = !!((category && category !== card.dataset.club) || !normalize(card.textContent).includes(query));
-            if(!card.hidden) count++;
-        }
-        document.getElementById('clubCount').textContent = count ? count + ' kulüp' : 'Eşleşen kulüp bulunamadı. Aramayı temizle veya Tümü seçeneğini dene.';
-    }
-    filters.forEach(button => button.addEventListener('click', () => {
-        category = button.dataset.filter;
-        filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-        update();
-    }));
-    search.addEventListener('input',update);
-})();
-</script>
+<div class="text-center mb-5">
+<button class="btn btn-konekto rounded-pill px-4" id="moreClubs" hidden>Daha fazla kulüp göster</button>
+<p class="small mt-4">Kaynak · <a href="https://kulup.istanbul.edu.tr/kulupler" target="_blank" rel="noopener noreferrer">İstanbul Üniversitesi Öğrenci Kulüpleri Platformu</a></p>
+</div>
+<script src="~/js/clubDirectory.js" asp-append-version="true"></script>
