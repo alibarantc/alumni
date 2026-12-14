@@ -1,0 +1,128 @@
+@model Konekto.API.Controllers.LeaguePage
+@{
+    ViewData["Title"]="Kampüs Ligi";
+    var week = Model.Monday.Year*10000+Model.Monday.Month*100+Model.Monday.Day;
+    var tr=System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var route=Model.Stops.Take(6).ToArray();
+    var daily=Model.Stops.Last();
+    var completed=route.Count(t=>Model.Done.Contains(t.Id));
+    var selected=Model.Stops.FirstOrDefault(t=>t.Id==Model.Selected) ?? Model.Stops.FirstOrDefault(t=>!Model.Done.Contains(t.Id)) ?? daily;
+    var needTeam=Model.Student && Model.Club==0;
+    var ranked=Model.Teams.Select(t=>new { Team=t, Score=Model.Scores.FirstOrDefault(s=>s.ClubId==t.Id) }).OrderByDescending(x=>x.Score?.Points??0).ToArray();
+    var max=Math.Max(1m,ranked.First().Score?.Points??0);
+    var icons=new[]{"location-dot","tower-observation","book-open","leaf","chart-line","scale-balanced"};
+}
+<link rel="stylesheet" href="~/css/league.css" asp-append-version="true"/>
+<div class="kl mb-5">
+<header class="kl-head">
+    <div>
+        <div class="kl-kicker"><i class="fa-solid fa-trophy"></i> BEYAZIT · @Model.Monday.ToString("d MMM",tr) – @Model.Monday.AddDays(6).ToString("d MMM yyyy",tr)</div>
+        <h1>Kampüs Ligi</h1>
+        <p class="mb-0">Altı durağı keşfet, soruları yanıtla ve kulübünü zirveye taşı.</p>
+    </div>
+    <div class="kl-total"><small>@(Model.Student ? "Haftalık puanın" : "Deneme puanın")</small><strong>@Model.Points <span>XP</span></strong>
+    <progress value="@completed" max="6" aria-label="Tamamlanan duraklar"></progress><small>@completed / 6 durak</small></div>
+</header>
+@if(!Model.Student){
+    <div class="kl-notice"><span><b>Deneme turu</b> · İlerlemen bu tarayıcıda kalır. Kulübüne puan kazandırmak için öğrenci hesabı kullan.</span>
+    @if(User.Identity?.IsAuthenticated!=true){<a asp-controller="Account" asp-action="Login" asp-route-returnUrl="/League" class="fw-bold text-nowrap">Giriş yap ↗</a>}
+    </div>
+}
+<div class="kl-grid">
+<div>
+<section class="kl-panel p-0 overflow-hidden">
+    <div class="kl-row p-3 px-md-4"><h2>Kampüsü keşfet</h2><small>Şematik rota</small></div>
+    <div class="kl-map">
+        <svg viewBox="0 0 600 360" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <g id="tree"><ellipse cx="2" cy="7" rx="8" ry="4" fill="#aec9a2"/><path d="M0 3v6" stroke="#816b44" stroke-width="2"/><circle r="7" fill="#6ba788"/><path d="M0 -7a7 7 0 0 1 0 14" fill="#458768"/></g>
+            <g id="grove"><use href="#tree"/><use href="#tree" x="17" y="-9"/><use href="#tree" x="24" y="11"/></g>
+            <g id="hall"><path fill="#c6aa82" d="M0 0h70v21H0z"/><path fill="#fff3d5" d="M0 0h70v16H0z"/><path fill="#c48059" d="M-4 2 7-15h56L74 2z"/><path fill="#a85639" d="M-4 2 7-15 13 2z"/><path stroke="#60807b" stroke-width="5" stroke-dasharray="4 6" d="M7 9h57"/></g>
+          </defs>
+          <path fill="#c9dfbf" d="M0 0H600V360H0Z"/>
+          <path fill="#ddebc9" d="M0 20Q210 86 264 0H514Q440 110 600 158V300L0 330Z"/>
+          <path fill="#accfc0" d="M0 255Q120 370 340 316T600 300V360H0Z"/>
+          <g fill="none" stroke="#f9f2db" stroke-width="19"><path d="M-10 167L610 191M185 -5L210 380M413 -5L395 370"/></g>
+          <use href="#hall" x="167" y="63"/><use href="#hall" x="364" y="285"/><use href="#hall" x="66" y="177"/>
+          <use href="#grove" x="14" y="30"/><use href="#grove" x="349" y="37"/><use href="#grove" x="546" y="164"/><use href="#grove" x="24" y="265"/><use href="#grove" x="182" y="310"/><use href="#grove" x="548" y="315"/><use href="#grove" x="232" y="165"/><use href="#grove" x="462" y="32"/>
+          <path id="trail" d="M100 90H500Q565 180 500 270H100" fill="none" stroke="#fff8e4" stroke-width="13" stroke-linecap="round"/>
+          <use href="#trail" stroke-dasharray="2 10" style="opacity:.1"/>
+          <path d="M100 90H500Q565 180 500 270H100" stroke="#537863" stroke-width="3" stroke-dasharray="5 7" fill="none"/>
+        </svg>
+        @foreach(var t in route){
+            var done=Model.Done.Contains(t.Id);
+            <a class="kl-stop @(done?"done":"") @(t.Id==selected.Id?"chosen":"")" asp-action="Index" asp-route-stop="@t.Id" asp-fragment="gorev" aria-label="@t.Name, @(done?"tamamlandı":t.Xp+" XP")">
+                <span><i class="fa-solid fa-@(icons[t.Id-1])"></i><b>@(done?"✓":t.Id.ToString())</b></span>
+                <strong>@t.Name</strong>
+            </a>
+        }
+    </div>
+    <div class="kl-row p-3"><small><i class="fa-solid fa-circle-check text-success"></i> @completed tamamlandı</small>
+    <a class="kl-bonus" asp-action="Index" asp-route-stop="@daily.Id" asp-fragment="gorev"><i class="fa-solid fa-sun"></i> Günün sorusu · @(Model.Done.Contains(daily.Id)?"Tamamlandı":"+25 XP")</a></div>
+</section>
+<section class="kl-panel mt-3" id="gorev">
+    @if(TempData["LeagueMessage"] is string message){
+        <div role="status" class="kl-feedback @(TempData["LeagueWon"] is true?"won":"")">@message</div>
+    }
+    @if(needTeam){
+        <h2>Hangi kulübü destekliyorsun?</h2>
+        <p>Seçimin pazartesiye kadar geçerli. Kazandığın her puan kulübüne de yazılır.</p>
+        <form method="post" asp-action="Play">
+            <input type="hidden" name="week" value="@week"/><input type="hidden" name="mission" value="0"/>
+            @foreach(var t in Model.Teams){<label class="kl-choice"><input required type="radio" name="team" value="@t.Id"/> @t.Name</label>}
+            <button class="btn btn-konekto mt-2">Kulübümü seç</button>
+        </form>
+    } else {
+        <div class="kl-row mb-2"><strong class="text-primary">@selected.Name</strong><span class="kl-xp">@selected.Xp XP</span></div>
+        <h2>@selected.Question</h2>
+        @if(Model.Done.Contains(selected.Id)){
+            <p class="mt-3"><b>@selected.Choices[selected.Answer]</b> · @selected.Fact</p>
+            var next=Model.Stops.FirstOrDefault(t=>!Model.Done.Contains(t.Id));
+            @if(next!=null){<a class="btn btn-konekto" asp-action="Index" asp-route-stop="@next.Id" asp-fragment="gorev">Sıradaki görev →</a>}
+            else {<strong>Bugünün tüm görevlerini bitirdin!</strong>}
+        } else {
+            <form method="post" asp-action="Play" class="mt-3">
+                <input type="hidden" name="week" value="@week"/><input type="hidden" name="mission" value="@selected.Id"/>
+                <input type="hidden" name="practice" value="@(!Model.Student ? "true":"false")"/>
+                @for(int i=0;i<selected.Choices.Length;i++){
+                    <label class="kl-choice"><input type="radio" required name="choice" value="@i"/>@selected.Choices[i]</label>
+                }
+                <button class="btn btn-konekto mt-2">Yanıtla</button>
+            </form>
+        }
+    }
+</section>
+</div>
+<aside>
+    <section class="kl-panel">
+        <h2><i class="fa-solid fa-trophy text-warning me-1"></i> Kulüp sıralaması</h2>
+        <p class="small mt-2">Bu hafta · İstanbul saati</p>
+        @foreach(var item in ranked){
+            var points=item.Score?.Points??0;
+            var rank=1+ranked.Count(x=>(x.Score?.Points??0)>points);
+            <div class="mb-4">
+                <div class="kl-row"><b>@(points>0?rank+".":"–") <i class="fa-solid fa-@(item.Team.Icon) mx-1 text-primary"></i> @item.Team.Name</b><strong>@points XP</strong></div>
+                <progress max="@max" value="@points" aria-label="@item.Team.Name"></progress>
+                <small>@(item.Score?.Players??0) katkı sağlayan öğrenci @(item.Team.Id==Model.Club?"· Senin kulübün":"")</small>
+            </div>
+        }
+        @if(Model.Scores.Count==0){<p class="small">Henüz puan yok. İlk doğru yanıtla yarış başlasın!</p>}
+        <a asp-controller="Clubs" asp-action="Index" class="fw-bold small">Kulüpleri tanı →</a>
+    </section>
+    <section class="kl-panel mt-3">
+        <h2>Rozetlerin</h2>
+        <div class="kl-badges">
+        @foreach(var t in Model.Stops){
+            var has=Model.Done.Contains(t.Id);
+            <div class="@(has?"earned":"")"><i class="fa-solid fa-@(has?"medal":"lock")" aria-label="@(has?"Kazanıldı":"Kilitli")"></i>@t.Badge</div>
+        }
+        </div>
+    </section>
+    <details class="kl-panel mt-3 small">
+        <summary class="fw-bold">Puanlar nasıl hesaplanır?</summary>
+        <p class="mt-3">Her duraktan haftada bir kez puan kazanırsın. Yanlış cevap puan düşürmez. Günün sorusu gece yarısında değişir. Haftalık en yüksek puan 510 XP.</p>
+        <p class="mb-0">Her pazartesi 00.00’da yeni tur başlar. Eşit puanlı kulüpler aynı sırayı paylaşır. Deneme puanları lige aktarılmaz. Konum bilgisi gerekmez.</p>
+    </details>
+</aside>
+</div>
+</div>
