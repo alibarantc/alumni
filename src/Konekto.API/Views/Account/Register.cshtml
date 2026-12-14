@@ -38,6 +38,8 @@
             </div>
 
             <form asp-action="Register" method="post">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <p class="small text-muted">Kayıtla birlikte herkese açık bir profil oluşturulur. Konekto için ayrı bir şifre belirleyin.</p>
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small py-2 mb-3"></div>
 
                 <!-- 1. Kişisel Bilgiler -->
@@ -136,7 +138,7 @@
 
                 <div class="text-center small text-muted">
                     Zaten bir hesabınız var mı? 
-                    <a asp-action="Login" class="text-primary fw-bold text-decoration-none">Giriş Yapın</a>
+                    <a asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" class="text-primary fw-bold text-decoration-none">Giriş Yapın</a>
                 </div>
             </form>
         </div>
