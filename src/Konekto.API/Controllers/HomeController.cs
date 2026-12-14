@@ -24,12 +24,13 @@ public class HomeController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var recentAnnouncements = (await _announcementRepo.GetActiveAsync()).Take(3).ToList();
+        var feed = FacultyFeed.Merge(await _announcementRepo.GetActiveAsync()).ToList();
+        var recentAnnouncements = feed.Take(3).ToList();
         var allAlumni = (await _alumniRepo.GetAllAsync()).ToList();
 
         ViewBag.RecentAnnouncements = recentAnnouncements;
         ViewBag.TotalAlumniCount = allAlumni.Count;
-        ViewBag.ActiveAnnouncementsCount = (await _announcementRepo.GetActiveAsync()).Count();
+        ViewBag.ActiveAnnouncementsCount = feed.Count;
         ViewBag.FeaturedAlumni = allAlumni.Take(4).ToList();
 
         try
