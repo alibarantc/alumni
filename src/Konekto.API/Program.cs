@@ -25,8 +25,21 @@ builder.Services.AddSwaggerGen();
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
     ?? "Server=localhost,1433;Database=KonektoDb;User Id=sa;Password=Your_strong_password123!;TrustServerCertificate=True;";
 
+var useTidb = builder.Configuration["DatabaseProvider"] == "TiDB";
 builder.Services.AddDbContext<KonektoDbContext>(options =>
-    options.UseSqlServer(connectionString));
+{
+    if (useTidb)
+    {
+        var cs = new MySqlConnector.MySqlConnectionStringBuilder(
+            Environment.GetEnvironmentVariable("TIDB_CONNECTION_STRING")
+            ?? throw new InvalidOperationException("Missing TiDB connection string"))
+        {
+            SslMode = MySqlConnector.MySqlSslMode.VerifyFull
+        };
+        options.UseMySql(cs.ConnectionString, new MySqlServerVersion(new Version(8, 0, 11)));
+    }
+    else options.UseSqlServer(connectionString);
+});
 
 // Register CRUD Database Repositories (Interfaces with DB Connection)
 builder.Services.AddScoped<IAlumniRepository, AlumniRepository>();
@@ -91,11 +104,25 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var context = services.GetRequiredService<KonektoDbContext>();
-        await context.Database.MigrateAsync();
-        await DatabaseSeeder.SeedAsync(context);
+        if (useTidb)
+        {
+            // Initialize an empty TiDB database without SQL Server migrations or demo credentials.
+            await context.Database.EnsureCreatedAsync();
+            if (!await context.Companies.AnyAsync())
+            {
+                context.Companies.AddRange(CompanyFactory.GetPredefinedCompanies());
+                await context.SaveChangesAsync();
+            }
+        }
+        else
+        {
+            await context.Database.MigrateAsync();
+            await DatabaseSeeder.SeedAsync(context);
+        }
     }
     catch (Exception ex)
     {
+        if (useTidb) throw;
         var logger = services.GetRequiredService<ILogger<Program>>();
         logger.LogWarning(ex, "Veritabanı migration/seeding sırasında geçici bir uyarı oluştu.");
     }
@@ -141,7 +168,18 @@ app.MapGet("/sum/{number1}/{number2}", (int number1, int number2) => number1 + n
 
 // Whiteboard Tasks:
 // 1. GET /api/health -> JSON
-app.MapGet("/api/health", () => Results.Json(new { status = "Healthy", timestamp = DateTime.UtcNow }));
+app.MapGet("/api/health", async Task<IResult> (KonektoDbContext db, CancellationToken ct) =>
+{
+    try
+    {
+        await db.Users.AnyAsync(ct);
+        return Results.Json(new { status = "Healthy", timestamp = DateTime.UtcNow });
+    }
+    catch (Exception)
+    {
+        return Results.StatusCode(503);
+    }
+}).AllowAnonymous();
 
 // 7. swagger GET /api/swagger
 app.MapGet("/api/swagger", () => Results.Redirect("/swagger"));
