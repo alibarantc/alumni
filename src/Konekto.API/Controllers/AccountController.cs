@@ -117,8 +117,9 @@ public class AccountController : Controller
 
     // GET: /Account/Register
     [HttpGet]
-    public async Task<IActionResult> Register()
+    public async Task<IActionResult> Register(string? returnUrl = null)
     {
+        ViewBag.ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         if (User.Identity != null && User.Identity.IsAuthenticated)
             return RedirectToAction("Index", "Home");
 
@@ -137,8 +138,9 @@ public class AccountController : Controller
     // POST: /Account/Register
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(RegisterViewModel model)
+    public async Task<IActionResult> Register(RegisterViewModel model, string? returnUrl = null)
     {
+        ViewBag.ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         model.Role = string.IsNullOrWhiteSpace(model.Role) ? "Alumni" : model.Role.Trim();
         if (model.Role != "Student" && model.Role != "Alumni")
             ModelState.AddModelError(nameof(model.Role), "Geçerli bir hesap türü seçin.");
@@ -201,7 +203,7 @@ public class AccountController : Controller
         }
 
         TempData["Success"] = "Kayıt işleminiz başarıyla tamamlandı! Lütfen e-posta adresiniz ve şifrenizle giriş yapınız.";
-        return RedirectToAction("Login");
+        return RedirectToAction("Login", new { returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
     }
 
     // GET / POST: /Account/Logout
